@@ -17,6 +17,7 @@ import {
   saveSession,
   setSessionExpiredHandler,
 } from '@/lib/api';
+import { identifyBilling } from '@/lib/billing';
 import { unregisterPushToken } from '@/lib/push';
 import { getGoogleIdToken, googleSignOut } from './google';
 import { cancelAllReminders } from '@/lib/notifications';
@@ -89,6 +90,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
   }, []);
+
+  // Pagos: RevenueCat usa el mismo id que el servidor (y lo olvida al cerrar sesión).
+  const userId = user?.id ?? null;
+  useEffect(() => {
+    void identifyBilling(userId);
+  }, [userId]);
 
   useEffect(() => {
     void restore();

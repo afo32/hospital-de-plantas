@@ -1,6 +1,6 @@
-import type { HealthResponse, Place, UpdateMeInput } from '@hdp/shared';
+import type { BillingStatus, HealthResponse, Place, UpdateMeInput } from '@hdp/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { ActivityIndicator, Alert, Linking, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { useAuth } from '@/auth/AuthProvider';
 import { AppText } from '@/components/AppText';
@@ -9,6 +9,7 @@ import { Card } from '@/components/Card';
 import { Screen } from '@/components/Screen';
 import { SearchField } from '@/components/SearchField';
 import { API_URL, getHealth } from '@/lib/api';
+import { getBillingStatus } from '@/lib/billing';
 import { detectLocation, placeLabel, searchPlaces } from '@/lib/location';
 import { ensureNotificationPermission, syncReminders } from '@/lib/notifications';
 import { registerPushToken } from '@/lib/push';
@@ -24,6 +25,16 @@ export default function ProfileScreen() {
   const [healthError, setHealthError] = useState('');
   const [signingOut, setSigningOut] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [billing, setBilling] = useState<BillingStatus | null>(null);
+
+  // Se recarga al volver a esta pestaña (por ejemplo, después de comprar).
+  useFocusEffect(
+    useCallback(() => {
+      getBillingStatus()
+        .then(setBilling)
+        .catch(() => undefined);
+    }, []),
+  );
   const [locating, setLocating] = useState(false);
   const [cityQuery, setCityQuery] = useState('');
   const [places, setPlaces] = useState<Place[]>([]);
@@ -131,7 +142,8 @@ export default function ProfileScreen() {
       }
     };
     const message =
-      'Se borrarán tu cuenta, tus jardines (los que no compartes), plantas, notas y fotos. Los jardines compartidos de los que eres dueño pasarán a otra persona. No se puede deshacer.';
+      'Se borrarán tu cuenta, tus jardines (los que no compartes), plantas, notas y fotos. Los jardines compartidos de los que eres dueño pasarán a otra persona. No se puede deshacer.' +
+      (billing?.premium ? '\n\nTu suscripción Premium NO se cancela sola: cancélala en Google Play → Pagos y suscripciones.' : '');
     if (Platform.OS === 'web') {
       if (globalThis.confirm?.(`${message}\n\n¿Borrar tu cuenta?`)) void go();
       return;
@@ -160,6 +172,25 @@ export default function ProfileScreen() {
         </AppText>
         <AppText color={colors.barkSoft}>{user.email}</AppText>
       </Card>
+
+      {/* Hospital de Plantas+ (solo cuando los pagos están activos) */}
+      {billing?.enabled ? (
+        <Card>
+          <AppText variant="heading" color={colors.mossDeep}>
+            Hospital de Plantas+
+          </AppText>
+          <AppText color={colors.barkSoft}>
+            {billing.premium
+              ? '✨ Eres Premium. ¡Gracias por cuidar también de la app!'
+              : `Te quedan ${billing.freeLeft} de ${billing.freePerMonth} revisiones de salud gratis este mes${billing.credits ? ` y ${billing.credits} compradas` : ''}.`}
+          </AppText>
+          <Button
+            label={billing.premium ? 'Ver mi suscripción' : 'Hazte Premium o compra revisiones'}
+            variant="outline"
+            onPress={() => router.push('/premium')}
+          />
+        </Card>
+      ) : null}
 
       {/* Jardines */}
       <Card>

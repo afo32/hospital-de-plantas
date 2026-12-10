@@ -7,6 +7,7 @@ import { GardenModule } from './garden/garden.module.js';
 import { NotesModule } from './notes/notes.module.js';
 import { HealthModule } from './health/health.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { BillingModule } from './billing/billing.module.js';
 import { PropagationModule } from './propagation/propagation.module.js';
 import { ReportsModule } from './reports/reports.module.js';
 import { PushModule } from './push/push.module.js';
@@ -34,6 +35,7 @@ import { WeatherModule } from './weather/weather.module.js';
     DiagnosisModule,
     SharingModule,
     PropagationModule,
+    BillingModule,
     ReportsModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

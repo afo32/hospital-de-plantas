@@ -31,6 +31,12 @@ model User {
   notifyGarden Boolean  @default(true)
   /// Jardín que se ve en "Mi jardín" (null = el primero)
   activeGardenId String? @db.Uuid
+  /// Hospital de Plantas+ activo hasta esta fecha (lo actualiza RevenueCat); null = sin suscripción
+  premiumUntil   DateTime?
+  /// Producto de la suscripción (mensual o anual)
+  premiumProduct String?
+  /// Revisiones de salud compradas en paquetes y aún sin usar
+  diagnosisCredits Int @default(0)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -42,6 +48,20 @@ model User {
   notes         Note[]
   usage         ApiUsage[]
   plantsAdded   UserPlant[] @relation("PlantAddedBy")
+  billingGrants BillingGrant[]
+}
+
+/// Paquete de revisiones ya sumado (una fila por compra, para no sumarlo dos veces)
+model BillingGrant {
+  /// Id de la compra en RevenueCat
+  id        String   @id
+  userId    String   @db.Uuid
+  productId String
+  credits   Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 /// Cuenta social vinculada (Google o Apple)

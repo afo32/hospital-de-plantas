@@ -15,6 +15,7 @@ import {
   type StartDiagnosisInput,
 } from '@hdp/shared';
 import { z } from 'zod';
+import { BillingService } from '../billing/billing.service.js';
 import { addDays, dayToDate, localDay } from '../common/days.js';
 import { env } from '../config/env.js';
 import { GardenService } from '../garden/garden.service.js';
@@ -38,6 +39,7 @@ export class DiagnosisService {
     private readonly usage: UsageService,
     private readonly ai: DiagnosisAi,
     private readonly push: PushService,
+    private readonly billing: BillingService,
   ) {}
 
   private toDto(d: DiagnosisRow, remainingToday: number | null = null): Diagnosis {
@@ -113,7 +115,8 @@ export class DiagnosisService {
   async start(userId: string, plantId: string, input: StartDiagnosisInput): Promise<Diagnosis> {
     this.assertAi();
     const facts = await this.facts(userId, plantId, true);
-    await this.usage.assertAvailable(userId, 'diagnose', env.DIAGNOSE_DAILY_LIMIT);
+    // Premium, gratis del mes, paquete… o 402 si no le quedan.
+    const source = await this.billing.checkDiagnose(userId);
 
     const keys = await this.storage.putImages('diag', plantId, input.photos);
     let triage;
@@ -125,10 +128,12 @@ export class DiagnosisService {
       throw new BadGatewayException('No se pudieron analizar las fotos ahora mismo. Inténtalo de nuevo en un momento.');
     }
 
-    // Si no hay planta en las fotos no se gasta un diagnóstico del día.
+    // Si no hay planta en las fotos no se gasta ninguna revisión.
     const remaining = triage.isPlant
-      ? await this.usage.record(userId, 'diagnose', env.DIAGNOSE_DAILY_LIMIT)
-      : Math.max(0, env.DIAGNOSE_DAILY_LIMIT - (await this.usage.used(userId, 'diagnose')));
+      ? await this.billing.consumeDiagnose(userId, source)
+      : source === 'legacy'
+        ? Math.max(0, env.DIAGNOSE_DAILY_LIMIT - (await this.usage.used(userId, 'diagnose')))
+        : null;
 
     const row = await this.prisma.diagnosis.create({
       data: {

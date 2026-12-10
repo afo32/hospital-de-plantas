@@ -1,5 +1,6 @@
 import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { PublicUser, UpdateMeInput } from '@hdp/shared';
+import { deleteSubscriber } from '../billing/revenuecat.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import { WeatherService } from '../weather/weather.service.js';
@@ -141,6 +142,8 @@ export class UsersService {
       this.prisma.user.delete({ where: { id: userId } }),
     ]);
     await this.storage.remove(keys);
+    // RevenueCat también olvida a esta persona (la suscripción de Google Play se cancela en Play Store).
+    await deleteSubscriber(userId).catch((err: Error) => this.logger.warn(`RevenueCat: ${err.message}`));
     this.logger.log(`Cuenta borrada (${soloGardens.length} jardines propios, ${keys.filter(Boolean).length} fotos)`);
   }
 }

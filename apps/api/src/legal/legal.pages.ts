@@ -35,6 +35,7 @@ export function privacyPage(email: string | undefined, updated: string): string 
 <li><b>Fotos:</b> las que subes de tus plantas, de tus notas y de las revisiones de salud.</li>
 <li><b>Ubicación aproximada:</b> solo si la activas, redondeada a unos 1 km, para saber el tiempo de tu zona. No guardamos tu ubicación exacta ni la seguimos en segundo plano.</li>
 <li><b>Avisos:</b> un identificador de tu móvil para enviarte notificaciones, si las permites.</li>
+<li><b>Compras:</b> si te haces Premium o compras revisiones, qué has comprado y hasta cuándo dura. El pago lo hace Google Play: nunca vemos tu tarjeta.</li>
 </ul>
 
 <h2>Para qué los usamos</h2>
@@ -46,6 +47,7 @@ export function privacyPage(email: string | undefined, updated: string): string 
 <li><b>Railway</b> (servidor y base de datos) y <b>Cloudflare R2</b> (almacenamiento de fotos).</li>
 <li><b>Anthropic (Claude):</b> las fotos y los datos de la planta de una revisión de salud, y el nombre de las especies para escribir sus fichas. Se envían para generar la respuesta, no para entrenar modelos.</li>
 <li><b>Pl@ntNet:</b> las fotos que usas para identificar una planta.</li>
+<li><b>Google Play y RevenueCat:</b> si compras algo, para cobrarlo y comprobar tu suscripción. RevenueCat solo recibe tu identificador interno de usuario y tus compras.</li>
 <li><b>Open-Meteo:</b> tus coordenadas aproximadas, para el tiempo.</li>
 <li><b>Google:</b> si entras con Google. <b>Expo y Firebase Cloud Messaging:</b> para entregar las notificaciones.</li>
 <li><b>Las personas de tus jardines compartidos</b> ven tu nombre, las plantas de ese jardín y lo que haces en él.</li>

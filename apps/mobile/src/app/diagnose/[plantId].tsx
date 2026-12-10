@@ -1,6 +1,6 @@
-import { DIAGNOSIS_PHOTO_TIPS } from '@hdp/shared';
+import { type BillingStatus, DIAGNOSIS_PHOTO_TIPS } from '@hdp/shared';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { Banner } from '@/components/Banner';
@@ -9,6 +9,7 @@ import { Card } from '@/components/Card';
 import { PhotoStrip } from '@/components/PhotoStrip';
 import { TextField } from '@/components/TextField';
 import { WaitingCard } from '@/components/WaitingCard';
+import { getBillingStatus, isPaymentRequired } from '@/lib/billing';
 import { startDiagnosis } from '@/lib/health';
 import { pickPhotos, type PhotoSource } from '@/lib/media';
 import { colors, space } from '@/theme/tokens';
@@ -28,6 +29,17 @@ export default function DiagnoseScreen() {
   const [symptoms, setSymptoms] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [billing, setBilling] = useState<BillingStatus | null>(null);
+  const [needsPayment, setNeedsPayment] = useState(false);
+
+  useEffect(() => {
+    getBillingStatus()
+      .then((b) => {
+        setBilling(b);
+        setNeedsPayment(b.enabled && !b.premium && b.freeLeft === 0 && b.credits === 0);
+      })
+      .catch(() => undefined);
+  }, []);
 
   const pick = async (slot: number, source: PhotoSource) => {
     const [uri] = await pickPhotos(source, 1);
@@ -43,7 +55,8 @@ export default function DiagnoseScreen() {
       const d = await startDiagnosis(plantId, ready, symptoms);
       router.replace({ pathname: '/diagnosis/[id]', params: { id: d.id, left: String(d.remainingToday ?? '') } });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudieron analizar las fotos.');
+      if (isPaymentRequired(err)) setNeedsPayment(true);
+      else setError(err instanceof Error ? err.message : 'No se pudieron analizar las fotos.');
       setBusy(false);
     }
   };
@@ -111,9 +124,19 @@ export default function DiagnoseScreen() {
         </Banner>
       ) : null}
 
-      <Button label="Analizar" onPress={analyze} disabled={!photos[0]} />
+      {needsPayment ? (
+        <Banner tone="warning" title="Ya has usado tus revisiones gratis de este mes">
+          <AppText variant="small">
+            Hazte Premium para revisar cuando quieras, o compra un paquete de revisiones sueltas. El mes que viene vuelves a
+            tener {billing?.freePerMonth ?? 3} gratis.
+          </AppText>
+          <Button label="Ver opciones" onPress={() => router.push('/premium')} />
+        </Banner>
+      ) : null}
+
+      <Button label="Analizar" onPress={analyze} disabled={!photos[0] || needsPayment} />
       <AppText variant="small" color={colors.barkSoft} center>
-        Puedes hacer hasta 3 revisiones al día.
+        {quotaText(billing)}
       </AppText>
     </ScrollView>
   );
@@ -127,3 +150,10 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   textarea: { minHeight: 90, textAlignVertical: 'top' },
 });
+
+function quotaText(b: BillingStatus | null): string {
+  if (!b || !b.enabled) return `Puedes hacer hasta ${b?.dailyLimit ?? 3} revisiones al día.`;
+  if (b.premium) return `Premium: hasta ${b.premiumDailyLimit} revisiones al día.`;
+  const bought = b.credits ? ` y ${b.credits} compradas` : '';
+  return `Te quedan ${b.freeLeft} de ${b.freePerMonth} revisiones gratis este mes${bought}.`;
+}

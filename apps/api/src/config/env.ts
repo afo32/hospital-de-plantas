@@ -34,6 +34,25 @@ const envSchema = z.object({
   DIAGNOSE_DAILY_LIMIT: z.coerce.number().int().positive().default(3),
   /** Guías de crianza nuevas (especie + método) que cada persona puede pedir al día */
   GUIDE_DAILY_LIMIT: z.coerce.number().int().positive().default(10),
+  /* ---------- Pagos (RevenueCat + Google Play) ---------- */
+  /** false = todo como antes (solo el límite diario). true = 3 revisiones gratis al mes + Premium + paquetes. */
+  BILLING_ENABLED: boolFromString,
+  /** Emails (separados por comas) que ven los pagos aunque BILLING_ENABLED sea false: para probar compras */
+  BILLING_TEST_EMAILS: z.string().default(''),
+  /** Clave secreta de RevenueCat (empieza por sk_). Solo en Railway, nunca en la app. */
+  REVENUECAT_SECRET_KEY: z.string().optional(),
+  /** El mismo texto que pongas en RevenueCat → Webhooks → Authorization header */
+  REVENUECAT_WEBHOOK_AUTH: z.string().optional(),
+  /** Identificador del "entitlement" de Premium en RevenueCat */
+  REVENUECAT_ENTITLEMENT: z.string().default('plus'),
+  /** Solo para pruebas; normalmente vacío */
+  REVENUECAT_API_URL: z.string().default('https://api.revenuecat.com/v1'),
+  /** Paquetes de revisiones: "id_producto:revisiones", separados por comas */
+  BILLING_PACKS: z.string().default('revisiones_10:10'),
+  /** Revisiones de salud gratis al mes (sin Premium) */
+  FREE_DIAGNOSES_PER_MONTH: z.coerce.number().int().min(0).default(3),
+  /** Revisiones al día con Premium (uso razonable) */
+  PREMIUM_DIAGNOSE_DAILY_LIMIT: z.coerce.number().int().positive().default(5),
   /* Fotos en Cloudflare R2. Si faltan, se guardan en el disco del servidor (UPLOADS_DIR). */
   R2_ACCOUNT_ID: z.string().optional(),
   R2_ACCESS_KEY_ID: z.string().optional(),
