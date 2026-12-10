@@ -79,7 +79,7 @@ Tu app → **Monetizar con Play → Productos**.
 
 ## 5. La clave pública en la app
 
-En `apps/mobile/eas.json`, en los perfiles `preview` y `production`:
+En `apps/mobile/eas.json`, en los perfiles `preview` y `production`, añade esta línea dentro de `env` (con la clave de verdad: EAS no acepta valores vacíos):
 
 ```json
 "EXPO_PUBLIC_REVENUECAT_ANDROID_KEY": "goog_xxxxxxxxxxxxxxxx"
