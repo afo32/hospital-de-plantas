@@ -44,6 +44,7 @@ export class GuideGenerator {
     const started = Date.now();
     const label = PROPAGATION_METHODS.find((m) => m.value === input.method)!.label.toLowerCase();
     const out = await askStructured(this.client!, this.logger, {
+      model: env.ANTHROPIC_MODEL_CONTENT,
       schema: propagationGuideSchema,
       system: SYSTEM_PROMPT,
       maxTokens: 7000,

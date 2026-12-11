@@ -116,6 +116,12 @@ export class ProfileGenerator {
 
   /** Pide una parte con salida estructurada (con reintento en JSON normal si la API rechaza el esquema). */
   private ask<S extends z.ZodType>(schema: S, prompt: string, maxTokens: number): Promise<z.infer<S>> {
-    return askStructured(this.client!, this.logger, { schema, system: SYSTEM_PROMPT, content: prompt, maxTokens });
+    return askStructured(this.client!, this.logger, {
+      schema,
+      system: SYSTEM_PROMPT,
+      content: prompt,
+      maxTokens,
+      model: env.ANTHROPIC_MODEL_CONTENT,
+    });
   }
 }

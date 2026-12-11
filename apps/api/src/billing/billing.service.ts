@@ -12,11 +12,22 @@ export type DiagnoseSource = 'legacy' | 'premium' | 'free' | 'credit';
 export class BillingService {
   private readonly logger = new Logger(BillingService.name);
   private readonly packs = parsePacks(env.BILLING_PACKS);
-  private readonly testEmails = new Set(
-    env.BILLING_TEST_EMAILS.split(',')
-      .map((e) => e.trim().toLowerCase())
-      .filter(Boolean),
-  );
+  private readonly testEmails = BillingService.emailSet(env.BILLING_TEST_EMAILS);
+  private readonly giftEmails = BillingService.emailSet(env.PREMIUM_FREE_EMAILS);
+
+  private static emailSet(raw: string): Set<string> {
+    return new Set(
+      raw
+        .split(',')
+        .map((e) => e.trim().toLowerCase())
+        .filter(Boolean),
+    );
+  }
+
+  /** Premium regalado: está en PREMIUM_FREE_EMAILS. */
+  private gifted(email: string): boolean {
+    return this.giftEmails.has(email.toLowerCase());
+  }
 
   constructor(
     private readonly prisma: PrismaService,
@@ -50,13 +61,16 @@ export class BillingService {
       where: { id: userId },
       select: { email: true, premiumUntil: true, premiumProduct: true, diagnosisCredits: true },
     });
-    const premium = BillingService.isPremium(user);
+    const paid = BillingService.isPremium(user);
+    const gift = !paid && this.gifted(user.email);
+    const premium = paid || gift;
     const freeUsed = await this.usedThisMonth(userId);
     return {
       enabled: this.enabledFor(user.email),
       premium,
-      premiumUntil: premium ? user.premiumUntil!.toISOString() : null,
-      premiumProduct: premium ? user.premiumProduct : null,
+      premiumUntil: paid ? user.premiumUntil!.toISOString() : null,
+      premiumProduct: paid ? user.premiumProduct : null,
+      premiumGift: gift,
       credits: user.diagnosisCredits,
       freePerMonth: env.FREE_DIAGNOSES_PER_MONTH,
       freeUsedThisMonth: Math.min(freeUsed, env.FREE_DIAGNOSES_PER_MONTH),
@@ -80,7 +94,7 @@ export class BillingService {
       await this.usage.assertAvailable(userId, 'diagnose', env.DIAGNOSE_DAILY_LIMIT);
       return 'legacy';
     }
-    if (BillingService.isPremium(user)) {
+    if (BillingService.isPremium(user) || this.gifted(user.email)) {
       await this.usage.assertAvailable(userId, 'diagnose', env.PREMIUM_DIAGNOSE_DAILY_LIMIT);
       return 'premium';
     }

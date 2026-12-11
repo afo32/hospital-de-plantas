@@ -181,7 +181,9 @@ export default function ProfileScreen() {
           </AppText>
           <AppText color={colors.barkSoft}>
             {billing.premium
-              ? '✨ Eres Premium. ¡Gracias por cuidar también de la app!'
+              ? billing.premiumGift
+                ? '🎁 Tienes Premium de regalo.'
+                : '✨ Eres Premium. ¡Gracias por cuidar también de la app!'
               : `Te quedan ${billing.freeLeft} de ${billing.freePerMonth} revisiones de salud gratis este mes${billing.credits ? ` y ${billing.credits} compradas` : ''}.`}
           </AppText>
           <Button

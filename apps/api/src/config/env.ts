@@ -28,6 +28,10 @@ const envSchema = z.object({
   ANTHROPIC_API_KEY: z.string().optional(),
   /** Modelo de Claude para las fichas y el diagnóstico */
   ANTHROPIC_MODEL: z.string().default('claude-sonnet-5-5'),
+  /** Modelo para fichas y guías de Crianza (se guardan y se reutilizan). Si falla, se usa ANTHROPIC_MODEL. */
+  ANTHROPIC_MODEL_CONTENT: z.string().default('claude-haiku-5-5'),
+  /** Emails (separados por comas) que tienen Premium gratis mientras estén en la lista */
+  PREMIUM_FREE_EMAILS: z.string().default(''),
   /** Identificaciones por foto por usuario y día */
   IDENTIFY_DAILY_LIMIT: z.coerce.number().int().positive().default(10),
   /** Diagnósticos de salud por usuario y día */

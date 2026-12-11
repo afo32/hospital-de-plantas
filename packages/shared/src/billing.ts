@@ -8,6 +8,8 @@ export const billingStatusSchema = z.object({
   /** Hasta cuándo dura Premium (ISO); null si no tiene */
   premiumUntil: z.string().nullable(),
   premiumProduct: z.string().nullable(),
+  /** Premium regalado (lista PREMIUM_FREE_EMAILS del servidor): sin fecha ni suscripción */
+  premiumGift: z.boolean().default(false),
   /** Revisiones de paquetes sin usar */
   credits: z.number().int(),
   freePerMonth: z.number().int(),

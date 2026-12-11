@@ -12,6 +12,8 @@ export type AskOptions<S extends z.ZodType> = {
   content: Content;
   maxTokens: number;
   timeoutMs?: number;
+  /** Modelo para esta llamada (por defecto ANTHROPIC_MODEL). Si falla, se reintenta una vez con ANTHROPIC_MODEL. */
+  model?: string;
 };
 
 /** Bloque de imagen para Claude a partir de una foto en base64. */
@@ -30,11 +32,29 @@ export async function askStructured<S extends z.ZodType>(
   logger: Logger,
   opts: AskOptions<S>,
 ): Promise<z.infer<S>> {
+  const model = opts.model || env.ANTHROPIC_MODEL;
+  if (model === env.ANTHROPIC_MODEL) return askWithModel(client, logger, opts, model);
+  try {
+    return await askWithModel(client, logger, opts, model);
+  } catch (err) {
+    // Clave o permisos mal: reintentar no arregla nada.
+    if (err instanceof Anthropic.APIError && (err.status === 401 || err.status === 403)) throw err;
+    logger.warn(`${model} falló (${(err as Error).message.slice(0, 120)}). Reintento con ${env.ANTHROPIC_MODEL}.`);
+    return askWithModel(client, logger, opts, env.ANTHROPIC_MODEL);
+  }
+}
+
+async function askWithModel<S extends z.ZodType>(
+  client: Anthropic,
+  logger: Logger,
+  opts: AskOptions<S>,
+  model: string,
+): Promise<z.infer<S>> {
   const timeout = opts.timeoutMs ?? 180_000;
   try {
     const message = await client.messages.parse(
       {
-        model: env.ANTHROPIC_MODEL,
+        model,
         max_tokens: opts.maxTokens,
         system: opts.system,
         messages: [{ role: 'user', content: opts.content }],
@@ -49,7 +69,7 @@ export async function askStructured<S extends z.ZodType>(
   } catch (err) {
     if (!(err instanceof Anthropic.APIError) || err.status !== 400) throw err;
     logger.warn(`Salida estructurada rechazada (${err.message.slice(0, 120)}). Reintento con JSON normal.`);
-    return askPlainJson(client, opts, timeout);
+    return askPlainJson(client, opts, timeout, model);
   }
 }
 
@@ -57,6 +77,7 @@ async function askPlainJson<S extends z.ZodType>(
   client: Anthropic,
   opts: AskOptions<S>,
   timeout: number,
+  model: string,
 ): Promise<z.infer<S>> {
   const instruction = `Responde SOLO con un objeto JSON válido (sin texto alrededor ni bloques de código) que cumpla este JSON Schema:\n${JSON.stringify(z.toJSONSchema(opts.schema))}`;
   const content: Content =
@@ -65,7 +86,7 @@ async function askPlainJson<S extends z.ZodType>(
       : [...opts.content, { type: 'text', text: instruction }];
   const message = await client.messages.create(
     {
-      model: env.ANTHROPIC_MODEL,
+      model,
       max_tokens: opts.maxTokens,
       system: opts.system,
       messages: [{ role: 'user', content }],

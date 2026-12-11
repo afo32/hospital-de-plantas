@@ -107,10 +107,19 @@ export default function PremiumScreen() {
           <AppText variant="label" color={colors.gold}>
             TU CUENTA
           </AppText>
-          {status.premium ? (
+          {status.premium && status.premiumGift ? (
             <>
               <AppText variant="bodyStrong" color={colors.mossDeep}>
-                ✨ Eres Premium hasta el {longDate(status.premiumUntil!)}
+                🎁 Tienes Premium de regalo
+              </AppText>
+              <AppText variant="small" color={colors.barkSoft}>
+                Hasta {status.premiumDailyLimit} revisiones de salud al día, sin pagar nada.
+              </AppText>
+            </>
+          ) : status.premium ? (
+            <>
+              <AppText variant="bodyStrong" color={colors.mossDeep}>
+                ✨ Eres Premium{status.premiumUntil ? ` hasta el ${longDate(status.premiumUntil)}` : ''}
               </AppText>
               <AppText variant="small" color={colors.barkSoft}>
                 Hasta {status.premiumDailyLimit} revisiones de salud al día. Se renueva sola salvo que la canceles.
