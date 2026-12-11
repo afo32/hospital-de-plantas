@@ -52,10 +52,15 @@ export default function ProfileScreen() {
     }
   }, []);
 
+  // El estado del servidor solo lo ven los administradores.
+  const isAdmin = !!user?.isAdmin;
   useEffect(() => {
-    void check();
+    if (isAdmin) void check();
+  }, [check, isAdmin]);
+
+  useEffect(() => {
     if (Platform.OS !== 'web') ensureNotificationPermission(false).then(setNotifGranted);
-  }, [check]);
+  }, []);
 
   // Buscar ciudad a mano (400 ms después de dejar de escribir).
   useEffect(() => {
@@ -288,32 +293,34 @@ export default function ProfileScreen() {
         />
       </Card>
 
-      {/* Servidor */}
-      <Card>
-        <AppText variant="heading" color={colors.mossDeep}>
-          Conexión con el servidor
-        </AppText>
-        <AppText variant="small" color={colors.barkSoft}>
-          {API_URL}
-        </AppText>
-        {!health && !healthError ? <ActivityIndicator color={colors.moss} /> : null}
-        {health ? (
-          <View style={styles.row}>
-            <View style={[styles.dot, { backgroundColor: health.database === 'up' ? colors.moss : colors.ember }]} />
-            <AppText>
-              API {health.status === 'ok' ? 'conectado' : 'con problemas'} · base de datos{' '}
-              {health.database === 'up' ? 'activa' : 'caída'}
-            </AppText>
-          </View>
-        ) : null}
-        {healthError ? (
-          <View style={styles.row}>
-            <View style={[styles.dot, { backgroundColor: colors.berry }]} />
-            <AppText style={styles.flex}>{healthError}</AppText>
-          </View>
-        ) : null}
-        <Button label="Volver a comprobar" variant="ghost" onPress={check} />
-      </Card>
+      {/* Servidor (solo administradores) */}
+      {user.isAdmin ? (
+        <Card>
+          <AppText variant="heading" color={colors.mossDeep}>
+            Conexión con el servidor
+          </AppText>
+          <AppText variant="small" color={colors.barkSoft}>
+            {API_URL}
+          </AppText>
+          {!health && !healthError ? <ActivityIndicator color={colors.moss} /> : null}
+          {health ? (
+            <View style={styles.row}>
+              <View style={[styles.dot, { backgroundColor: health.database === 'up' ? colors.moss : colors.ember }]} />
+              <AppText>
+                API {health.status === 'ok' ? 'conectado' : 'con problemas'} · base de datos{' '}
+                {health.database === 'up' ? 'activa' : 'caída'}
+              </AppText>
+            </View>
+          ) : null}
+          {healthError ? (
+            <View style={styles.row}>
+              <View style={[styles.dot, { backgroundColor: colors.berry }]} />
+              <AppText style={styles.flex}>{healthError}</AppText>
+            </View>
+          ) : null}
+          <Button label="Volver a comprobar" variant="ghost" onPress={check} />
+        </Card>
+      ) : null}
 
       <Button label="Cerrar sesión" variant="danger" onPress={confirmSignOut} loading={signingOut} />
 

@@ -1,7 +1,16 @@
 import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { PublicUser, UpdateMeInput } from '@hdp/shared';
 import { deleteSubscriber } from '../billing/revenuecat.js';
+import { env } from '../config/env.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+
+/** ¿Está este email en ADMIN_EMAILS? */
+export function isAdminEmail(email: string): boolean {
+  return env.ADMIN_EMAILS.split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean)
+    .includes(email.toLowerCase());
+}
 import { StorageService } from '../storage/storage.service.js';
 import { WeatherService } from '../weather/weather.service.js';
 
@@ -63,6 +72,7 @@ export class UsersService {
       notifyGarden: user.notifyGarden,
       defaultGardenId: active?.id ?? null,
       gardens,
+      isAdmin: isAdminEmail(user.email),
     };
   }
 

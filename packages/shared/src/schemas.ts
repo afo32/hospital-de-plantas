@@ -113,6 +113,8 @@ export const publicUserSchema = z.object({
   notifyGarden: z.boolean().default(true),
   /** Jardín activo (el que se ve en "Mi jardín") */
   defaultGardenId: z.uuid().nullable(),
+  /** Administrador (ADMIN_EMAILS del servidor): ve herramientas internas como el estado del servidor */
+  isAdmin: z.boolean().default(false),
   /** Jardines a los que perteneces */
   gardens: z
     .array(
