@@ -34,6 +34,13 @@ const envSchema = z.object({
   PREMIUM_FREE_EMAILS: z.string().default(''),
   /** Emails de administración (separados por comas): ven "Conexión con el servidor" en Perfil */
   ADMIN_EMAILS: z.string().default(''),
+  /* ---------- Aviso de actualización (versionCode de Android) ---------- */
+  /** Último versionCode publicado en Play Store. Las versiones más antiguas ven "Hay una versión nueva". 0 = no avisar */
+  APP_LATEST_VERSION: z.coerce.number().int().min(0).default(0),
+  /** Por debajo de este versionCode la actualización es obligatoria. 0 = nunca */
+  APP_MIN_VERSION: z.coerce.number().int().min(0).default(0),
+  /** Texto opcional del aviso, p. ej. "Nuevo: plan Recién llegada" */
+  APP_UPDATE_MESSAGE: z.string().optional(),
   /** Identificaciones por foto por usuario y día */
   IDENTIFY_DAILY_LIMIT: z.coerce.number().int().positive().default(10),
   /** Diagnósticos de salud por usuario y día */

@@ -177,3 +177,16 @@ export const googleSignInSchema = z.object({
   idToken: z.string().min(20),
 });
 export type GoogleSignInInput = z.infer<typeof googleSignInSchema>;
+
+/* ---------- Versión de la app ---------- */
+
+/** GET /v1/app-version: para avisar de que hay una versión nueva en Play Store. */
+export const appVersionSchema = z.object({
+  /** Último versionCode publicado (0 = no avisar) */
+  latest: z.number().int(),
+  /** Versiones por debajo de esta deben actualizar sí o sí (0 = ninguna) */
+  minimum: z.number().int(),
+  /** Texto opcional con lo nuevo */
+  message: z.string().nullable(),
+});
+export type AppVersion = z.infer<typeof appVersionSchema>;

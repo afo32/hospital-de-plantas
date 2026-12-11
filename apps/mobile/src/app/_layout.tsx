@@ -19,6 +19,7 @@ import { emitGardenChanged } from '@/lib/events';
 import { syncReminders } from '@/lib/notifications';
 import { registerPushToken } from '@/lib/push';
 import { AuthProvider, useAuth } from '@/auth/AuthProvider';
+import { UpdatePrompt } from '@/components/UpdatePrompt';
 import { OfflineScreen } from '@/components/OfflineScreen';
 import { colors, fonts } from '@/theme/tokens';
 
@@ -54,6 +55,7 @@ export default function RootLayout() {
       <ThemeProvider value={navTheme}>
         <StatusBar style="dark" />
         <RootNavigator fontsReady={fontsReady} />
+        {fontsReady ? <UpdatePrompt /> : null}
       </ThemeProvider>
     </AuthProvider>
   );
