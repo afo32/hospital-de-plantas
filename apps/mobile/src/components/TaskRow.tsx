@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { TASK_LABELS, type Task } from '@hdp/shared';
 import { Image } from 'expo-image';
 import { imageSource } from '@/lib/media';
@@ -21,13 +22,13 @@ type Props = {
 /** Una tarea de "Hoy": foto, planta, qué hacer y el círculo para marcarla. */
 export function TaskRow({ task, today, busy, onToggle, onSnooze, onOpen }: Props) {
   const color = TASK_COLORS[task.type];
-  const what = `${TASK_LABELS[task.type]}${task.amountMl ? ` · ${task.amountMl} ml` : ''}`;
+  const what = tr(`${TASK_LABELS[task.type]}${task.amountMl ? ` · ${task.amountMl} ml` : ''}`, `${TASK_LABELS[task.type]}${task.amountMl ? ` · ${task.amountMl} ml` : ''}`);
   const when = task.done
-    ? `Hecho${task.doneBy ? ` por ${task.doneBy}` : ''}`
+    ? tr(`Hecho${task.doneBy ? ` por ${task.doneBy}` : ''}`, `Done${task.doneBy ? ` by ${task.doneBy}` : ''}`)
     : task.daysLate > 0
-      ? `Tocaba ${relativeDay(task.dueDay, today)}`
+      ? tr(`Tocaba ${relativeDay(task.dueDay, today)}`, `Was due ${relativeDay(task.dueDay, today)}`)
       : task.daysLate === 0
-        ? 'Hoy'
+        ? tr('Hoy', 'Today')
         : `${shortDate(task.dueDay)} · ${relativeDay(task.dueDay, today)}`;
 
   return (
@@ -56,7 +57,7 @@ export function TaskRow({ task, today, busy, onToggle, onSnooze, onOpen }: Props
         </View>
 
         {onSnooze && !task.done ? (
-          <Pressable onPress={onSnooze} hitSlop={8} style={styles.iconButton} accessibilityLabel="Posponer riego">
+          <Pressable onPress={onSnooze} hitSlop={8} style={styles.iconButton} accessibilityLabel={tr('Posponer riego', 'Snooze watering')}>
             <HourglassIcon color={colors.gold} size={20} />
           </Pressable>
         ) : null}
@@ -67,7 +68,7 @@ export function TaskRow({ task, today, busy, onToggle, onSnooze, onOpen }: Props
           hitSlop={8}
           accessibilityRole="checkbox"
           accessibilityState={{ checked: task.done, busy }}
-          accessibilityLabel={task.done ? 'Deshacer' : 'Marcar como hecho'}
+          accessibilityLabel={task.done ? tr('Deshacer', 'Undo') : tr('Marcar como hecho', 'Mark as done')}
           style={[styles.check, { borderColor: color }, task.done && { backgroundColor: color }]}
         >
           {busy ? (

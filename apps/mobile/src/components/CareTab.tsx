@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import {
   labelOf,
   LIGHT_LEVELS,
@@ -62,12 +63,12 @@ export function CareTab({
       <ClimateCard detail={detail} />
 
       <Card>
-        <Title icon={<SunIcon color={colors.gold} />} text="Luz" />
+        <Title icon={<SunIcon color={colors.gold} />} text={tr('Luz', 'Light')} />
         <AppText>
           {labelOf(LIGHT_LEVELS, plant.lightLevel)}
-          {plant.lightLux != null ? ` · medida: ${plant.lightLux.toLocaleString('es-ES')} lux` : ''}
+          {plant.lightLux != null ? tr(` · medida: ${plant.lightLux.toLocaleString('es-ES')} lux`, ` · measured: ${plant.lightLux.toLocaleString('en-GB')} lux`) : ''}
         </AppText>
-        <Button label="Medir la luz de su sitio" variant="outline" onPress={onMeasureLight} />
+        <Button label={tr('Medir la luz de su sitio', 'Measure the light in its spot')} variant="outline" onPress={onMeasureLight} />
       </Card>
 
       {care.suggestions.map((s) => (
@@ -78,53 +79,53 @@ export function CareTab({
 
       {/* Riego */}
       <Card>
-        <Title icon={<TaskIcon type="water" />} text="Riego" color={TASK_COLORS.water} />
+        <Title icon={<TaskIcon type="water" />} text={tr('Riego', 'Watering')} color={TASK_COLORS.water} />
         <View style={styles.stats}>
-          <Stat label="Cada" value={`${care.water.everyDays} días`} />
-          <Stat label="Cantidad" value={`${care.water.amountMl} ml`} />
+          <Stat label={tr('Cada', 'Every')} value={tr(`${care.water.everyDays} días`, `${care.water.everyDays} days`)} />
+          <Stat label={tr('Cantidad', 'Amount')} value={`${care.water.amountMl} ml`} />
           <Stat
-            label="Próximo"
+            label={tr('Próximo', 'Next')}
             value={relativeDay(care.water.nextDay, today)}
             highlight={care.water.nextDay <= today}
           />
         </View>
         <AppText variant="small" color={colors.barkSoft}>
-          {care.water.lastDay ? `Último riego: ${shortDate(care.water.lastDay)}` : 'Aún no hay riegos registrados'}
-          {care.water.snoozedUntil ? ` · Pospuesto hasta el ${shortDate(care.water.snoozedUntil)}` : ''}
+          {care.water.lastDay ? tr(`Último riego: ${shortDate(care.water.lastDay)}`, `Last watered: ${shortDate(care.water.lastDay)}`) : tr('Aún no hay riegos registrados', 'No waterings logged yet')}
+          {care.water.snoozedUntil ? tr(` · Pospuesto hasta el ${shortDate(care.water.snoozedUntil)}`, ` · Snoozed until ${shortDate(care.water.snoozedUntil)}`) : ''}
         </AppText>
         <AppText>{care.water.howTo}</AppText>
         {care.water.factors.length ? (
           <AppText variant="small" color={colors.barkSoft}>
-            Ajustado por: {care.water.factors.join(' · ')}
+            {tr('Ajustado por: ', 'Adjusted for: ')}{care.water.factors.join(' · ')}
           </AppText>
         ) : null}
         <View style={styles.actions}>
           <View style={styles.flex}>
             {doneToday('water', care.water.lastDay) ? (
               <Button
-                label="Deshacer riego de hoy"
+                label={tr('Deshacer riego de hoy', 'Undo today\'s watering')}
                 variant="ghost"
                 onPress={() => onUndo('water')}
                 loading={busy === 'water'}
               />
             ) : (
-              <Button label="Regada hoy" onPress={() => onComplete('water')} loading={busy === 'water'} />
+              <Button label={tr('Regada hoy', 'Watered today')} onPress={() => onComplete('water')} loading={busy === 'water'} />
             )}
           </View>
           {!doneToday('water', care.water.lastDay) ? (
-            <Button label="Posponer" variant="outline" onPress={onSnooze} />
+            <Button label={tr('Posponer', 'Snooze')} variant="outline" onPress={onSnooze} />
           ) : null}
         </View>
       </Card>
 
       {/* Fertilización */}
       <Card>
-        <Title icon={<TaskIcon type="fertilize" />} text="Fertilización" color={TASK_COLORS.fertilize} />
+        <Title icon={<TaskIcon type="fertilize" />} text={tr('Fertilización', 'Fertilizing')} color={TASK_COLORS.fertilize} />
         {care.fertilize.everyDays ? (
           <View style={styles.stats}>
-            <Stat label="Cada" value={`${care.fertilize.everyDays} días`} />
+            <Stat label={tr('Cada', 'Every')} value={tr(`${care.fertilize.everyDays} días`, `${care.fertilize.everyDays} days`)} />
             <Stat
-              label="Próxima"
+              label={tr('Próxima', 'Next')}
               value={care.fertilize.nextDay ? relativeDay(care.fertilize.nextDay, today) : '—'}
               highlight={!!care.fertilize.nextDay && care.fertilize.nextDay <= today}
             />
@@ -135,14 +136,14 @@ export function CareTab({
         {care.fertilize.everyDays ? (
           doneToday('fertilize', care.fertilize.lastDay) ? (
             <Button
-              label="Deshacer abono de hoy"
+              label={tr('Deshacer abono de hoy', 'Undo today\'s feed')}
               variant="ghost"
               onPress={() => onUndo('fertilize')}
               loading={busy === 'fertilize'}
             />
           ) : (
             <Button
-              label="Abonada hoy"
+              label={tr('Abonada hoy', 'Fertilized today')}
               variant="outline"
               onPress={() => onComplete('fertilize')}
               loading={busy === 'fertilize'}
@@ -153,34 +154,33 @@ export function CareTab({
 
       {/* Trasplante */}
       <Card>
-        <Title icon={<TaskIcon type="repot" />} text="Trasplante" color={TASK_COLORS.repot} />
+        <Title icon={<TaskIcon type="repot" />} text={tr('Trasplante', 'Repotting')} color={TASK_COLORS.repot} />
         <View style={styles.stats}>
-          <Stat label="Cada" value={`${care.repot.everyMonths} meses`} />
-          <Stat label="Próximo" value={care.repot.nextDay ? shortDate(care.repot.nextDay) : 'Revisar'} />
+          <Stat label={tr('Cada', 'Every')} value={`${care.repot.everyMonths} meses`} />
+          <Stat label={tr('Próximo', 'Next')} value={care.repot.nextDay ? shortDate(care.repot.nextDay) : tr('Revisar', 'Check')} />
         </View>
         {care.repot.urgent ? (
           <View style={styles.urgent}>
             <AppText variant="bodyStrong" color={colors.berry}>
-              Toca trasplantar
-            </AppText>
+              {tr('Toca trasplantar', 'Time to repot')}</AppText>
           </View>
         ) : null}
         <AppText>{care.repot.note}</AppText>
         <Button
-          label={care.repot.signs.length ? `Revisar señales (${care.repot.signs.length} marcadas)` : '¿Necesita trasplante? Comprobar señales'}
+          label={care.repot.signs.length ? tr(`Revisar señales (${care.repot.signs.length} marcadas)`, `Check signs (${care.repot.signs.length} ticked)`) : tr('¿Necesita trasplante? Comprobar señales', 'Does it need repotting? Check the signs')}
           variant="ghost"
           onPress={() => setCheckingRepot(true)}
         />
         {doneToday('repot', care.repot.lastDay) ? (
           <Button
-            label="Deshacer trasplante de hoy"
+            label={tr('Deshacer trasplante de hoy', 'Undo today\'s repotting')}
             variant="ghost"
             onPress={() => onUndo('repot')}
             loading={busy === 'repot'}
           />
         ) : (
           <Button
-            label="Trasplantada hoy"
+            label={tr('Trasplantada hoy', 'Repotted today')}
             variant="outline"
             onPress={() => onComplete('repot')}
             loading={busy === 'repot'}
@@ -202,8 +202,7 @@ export function CareTab({
       <PotCard detail={detail} onUpdate={onUpdate} />
 
       <AppText variant="title" color={colors.mossDeep}>
-        Calendario
-      </AppText>
+        {tr('Calendario', 'Calendar')}</AppText>
       <MonthCalendar plantId={plant.id} today={today} version={calendarVersion} />
     </View>
   );
@@ -222,12 +221,10 @@ function ClimateCard({ detail }: { detail: PlantDetail }) {
   if (!c) {
     return (
       <Card>
-        <Title icon={<SunIcon color={colors.gold} />} text="Clima de tu zona" />
+        <Title icon={<SunIcon color={colors.gold} />} text={tr('Clima de tu zona', 'Weather where you are')} />
         <AppText color={colors.barkSoft}>
-          Indica dónde vives y te diré cada día si esta planta puede estar fuera, si conviene meterla de noche y te
-          avisaré de heladas.
-        </AppText>
-        <Button label="Indicar ubicación" variant="outline" onPress={() => router.push('/profile')} />
+          {tr('Indica dónde vives y te diré cada día si esta planta puede estar fuera, si conviene meterla de noche y te avisaré de heladas.', 'Tell us where you live and I\'ll tell you every day whether this plant can go outside, whether to bring it in at night, and warn you about frost.')}</AppText>
+        <Button label={tr('Indicar ubicación', 'Set location')} variant="outline" onPress={() => router.push('/profile')} />
       </Card>
     );
   }
@@ -236,11 +233,11 @@ function ClimateCard({ detail }: { detail: PlantDetail }) {
     <Card>
       <Title icon={<SunIcon color={tone} />} text={c.title} color={tone} />
       <View style={styles.stats}>
-        {c.nowC != null ? <Stat label="Ahora" value={`${Math.round(c.nowC)} °C`} /> : null}
-        {c.todayMaxC != null ? <Stat label="Máx. hoy" value={`${Math.round(c.todayMaxC)} °C`} /> : null}
+        {c.nowC != null ? <Stat label={tr('Ahora', 'Now')} value={`${Math.round(c.nowC)} °C`} /> : null}
+        {c.todayMaxC != null ? <Stat label={tr('Máx. hoy', 'Today\'s max')} value={`${Math.round(c.todayMaxC)} °C`} /> : null}
         {c.tonightMinC != null ? (
           <Stat
-            label="Esta noche"
+            label={tr('Esta noche', 'Tonight')}
             value={`${Math.round(c.tonightMinC)} °C`}
             highlight={c.verdict !== 'ok_outside' && c.verdict !== 'indoor_ok'}
           />
@@ -257,8 +254,7 @@ function ClimateCard({ detail }: { detail: PlantDetail }) {
         </View>
       ) : null}
       <AppText variant="small" color={colors.barkSoft}>
-        {c.place ? `${c.place} · ` : ''}Datos del tiempo: Open-Meteo.com
-      </AppText>
+        {c.place ? `${c.place} · ` : ''}{tr('Datos del tiempo: Open-Meteo.com', 'Weather data: Open-Meteo.com')}</AppText>
     </Card>
   );
 }
@@ -296,14 +292,14 @@ function PotCard({ detail, onUpdate }: { detail: PlantDetail; onUpdate: Props['o
 
   return (
     <Card>
-      <Title icon={<PotIcon color={colors.ember} />} text="Maceta" color={colors.ember} />
+      <Title icon={<PotIcon color={colors.ember} />} text={tr('Maceta', 'Pot')} color={colors.ember} />
       <AppText variant="small" color={colors.barkSoft}>
         {plant.potShape === 'rectangular'
           ? `${plant.potLengthCm} × ${plant.potDiameterCm}`
           : `Ø ${plant.potDiameterCm}`}{' '}
-        × {plant.potHeightCm} cm · {care.pot.volumeL.toLocaleString('es-ES')} L ·{' '}
-        {plant.potMaterial ? labelOf(POT_MATERIALS, plant.potMaterial) : 'material desconocido'} ·{' '}
-        {plant.hasDrainage ? 'con drenaje' : 'sin drenaje'}
+        × {plant.potHeightCm} {tr(' cm · ', ' cm · ')}{care.pot.volumeL.toLocaleString('es-ES')} {tr(' L ·', ' L ·')}{' '}
+        {plant.potMaterial ? labelOf(POT_MATERIALS, plant.potMaterial) : tr('material desconocido', 'unknown material')} ·{' '}
+        {plant.hasDrainage ? tr('con drenaje', 'with drainage') : tr('sin drenaje', 'no drainage')}
       </AppText>
       <View style={[styles.verdict, { borderColor: verdictColor }]}>
         <AppText color={verdictColor}>{care.pot.message}</AppText>
@@ -317,7 +313,7 @@ function PotCard({ detail, onUpdate }: { detail: PlantDetail; onUpdate: Props['o
           <View style={styles.row}>
             <View style={styles.flex}>
               <TextField
-                label={rect ? 'A · Ancho (cm)' : 'A · Diámetro (cm)'}
+                label={rect ? tr('A · Ancho (cm)', 'A · Width (cm)') : tr('A · Diámetro (cm)', 'A · Diameter (cm)')}
                 keyboardType="decimal-pad"
                 value={f.potDiameterCm}
                 onChangeText={(t) => setF({ ...f, potDiameterCm: t })}
@@ -325,7 +321,7 @@ function PotCard({ detail, onUpdate }: { detail: PlantDetail; onUpdate: Props['o
             </View>
             <View style={styles.flex}>
               <TextField
-                label="B · Alto (cm)"
+                label={tr('B · Alto (cm)', 'B · Height (cm)')}
                 keyboardType="decimal-pad"
                 value={f.potHeightCm}
                 onChangeText={(t) => setF({ ...f, potHeightCm: t })}
@@ -334,7 +330,7 @@ function PotCard({ detail, onUpdate }: { detail: PlantDetail; onUpdate: Props['o
             {rect ? (
               <View style={styles.flex}>
                 <TextField
-                  label="C · Largo (cm)"
+                  label={tr('C · Largo (cm)', 'C · Length (cm)')}
                   keyboardType="decimal-pad"
                   value={f.potLengthCm}
                   onChangeText={(t) => setF({ ...f, potLengthCm: t })}
@@ -349,7 +345,7 @@ function PotCard({ detail, onUpdate }: { detail: PlantDetail; onUpdate: Props['o
           <View style={styles.row}>
             <View style={styles.flex}>
               <TextField
-                label="A · Alto (cm)"
+                label={tr('A · Alto (cm)', 'A · Height (cm)')}
                 keyboardType="decimal-pad"
                 value={f.plantHeightCm}
                 onChangeText={(t) => setF({ ...f, plantHeightCm: t })}
@@ -357,17 +353,17 @@ function PotCard({ detail, onUpdate }: { detail: PlantDetail; onUpdate: Props['o
             </View>
             <View style={styles.flex}>
               <TextField
-                label="B · Ancho (cm)"
+                label={tr('B · Ancho (cm)', 'B · Width (cm)')}
                 keyboardType="decimal-pad"
                 value={f.plantWidthCm}
                 onChangeText={(t) => setF({ ...f, plantWidthCm: t })}
               />
             </View>
           </View>
-          <Button label="Guardar medidas" onPress={save} loading={saving} />
+          <Button label={tr('Guardar medidas', 'Save measurements')} onPress={save} loading={saving} />
         </View>
       ) : (
-        <Button label="Cambiar medidas" variant="ghost" onPress={() => setEditing(true)} />
+        <Button label={tr('Cambiar medidas', 'Change measurements')} variant="ghost" onPress={() => setEditing(true)} />
       )}
     </Card>
   );

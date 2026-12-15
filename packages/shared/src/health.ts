@@ -1,11 +1,12 @@
 import { z } from 'zod';
+import { m, tr } from './i18n.js';
 import { daySchema } from './garden.js';
 
 /** Foto en base64 (JPEG/PNG/WebP). El móvil la reduce a 1280 px antes de enviarla. */
 export const photoBase64Schema = z
   .string()
-  .min(100, 'Foto vacía')
-  .max(8_500_000, 'La foto es demasiado grande');
+  .min(100, m('Foto vacía', 'Empty photo'))
+  .max(8_500_000, m('La foto es demasiado grande', 'The photo is too large'));
 
 export const setPlantPhotoSchema = z.object({ base64: photoBase64Schema });
 export type SetPlantPhotoInput = z.infer<typeof setPlantPhotoSchema>;
@@ -18,17 +19,17 @@ export const MAX_NOTE_PHOTOS = 4;
 
 export const createNoteSchema = z
   .object({
-    text: z.string().trim().max(2000, 'Máximo 2000 caracteres').optional(),
-    photos: z.array(photoBase64Schema).max(MAX_NOTE_PHOTOS, `Máximo ${MAX_NOTE_PHOTOS} fotos por nota`).default([]),
+    text: z.string().trim().max(2000, m('Máximo 2000 caracteres', '2000 characters maximum')).optional(),
+    photos: z.array(photoBase64Schema).max(MAX_NOTE_PHOTOS, m(`Máximo ${MAX_NOTE_PHOTOS} fotos por nota`, `Up to ${MAX_NOTE_PHOTOS} photos per note`)).default([]),
   })
   .refine((n) => (n.text?.length ?? 0) > 0 || n.photos.length > 0, {
-    message: 'Escribe algo o añade una foto',
+    error: () => tr('Escribe algo o añade una foto', 'Write something or add a photo'),
     path: ['text'],
   });
 export type CreateNoteInput = z.input<typeof createNoteSchema>;
 
 export const updateNoteSchema = z.object({
-  text: z.string().trim().max(2000, 'Máximo 2000 caracteres'),
+  text: z.string().trim().max(2000, m('Máximo 2000 caracteres', '2000 characters maximum')),
 });
 export type UpdateNoteInput = z.infer<typeof updateNoteSchema>;
 
@@ -55,17 +56,44 @@ export const MAX_DIAGNOSIS_PHOTOS = 3;
 
 /** Qué foto pedir en cada hueco, para que el diagnóstico sea fiable. */
 export const DIAGNOSIS_PHOTO_TIPS = [
-  { title: 'La zona dañada de cerca', hint: 'Hojas o tallo con manchas, bichos o la parte que te preocupa. Con buena luz y enfocado.' },
-  { title: 'La planta entera', hint: 'Que se vea la maceta y cómo está de forma general.' },
-  { title: 'La tierra y la base', hint: 'El sustrato, el cuello del tallo y, si puedes, el envés de una hoja.' },
+  {
+    get title() {
+      return tr('La zona dañada de cerca', 'The damaged area, up close');
+    },
+    get hint() {
+      return tr(
+        'Hojas o tallo con manchas, bichos o la parte que te preocupa. Con buena luz y enfocado.',
+        'Leaves or stem with spots, bugs or whatever worries you. In good light and in focus.',
+      );
+    },
+  },
+  {
+    get title() {
+      return tr('La planta entera', 'The whole plant');
+    },
+    get hint() {
+      return tr('Que se vea la maceta y cómo está de forma general.', 'Show the pot and how the plant looks overall.');
+    },
+  },
+  {
+    get title() {
+      return tr('La tierra y la base', 'The soil and the base');
+    },
+    get hint() {
+      return tr(
+        'El sustrato, el cuello del tallo y, si puedes, el envés de una hoja.',
+        'The soil, the base of the stem and, if you can, the underside of a leaf.',
+      );
+    },
+  },
 ] as const;
 
 export const startDiagnosisSchema = z.object({
   photos: z
     .array(photoBase64Schema)
-    .min(1, 'Añade al menos una foto')
-    .max(MAX_DIAGNOSIS_PHOTOS, `Máximo ${MAX_DIAGNOSIS_PHOTOS} fotos`),
-  symptoms: z.string().trim().max(600, 'Máximo 600 caracteres').optional(),
+    .min(1, m('Añade al menos una foto', 'Add at least one photo'))
+    .max(MAX_DIAGNOSIS_PHOTOS, m(`Máximo ${MAX_DIAGNOSIS_PHOTOS} fotos`, `Up to ${MAX_DIAGNOSIS_PHOTOS} photos`)),
+  symptoms: z.string().trim().max(600, m('Máximo 600 caracteres', '600 characters maximum')).optional(),
 });
 export type StartDiagnosisInput = z.infer<typeof startDiagnosisSchema>;
 
@@ -74,10 +102,18 @@ export const SEVERITIES = ['none', 'mild', 'moderate', 'severe'] as const;
 export type Severity = (typeof SEVERITIES)[number];
 
 export const SEVERITY_LABELS: Record<Severity, string> = {
-  none: 'Sana',
-  mild: 'Leve',
-  moderate: 'Moderado',
-  severe: 'Grave',
+  get none() {
+    return tr('Sana', 'Healthy');
+  },
+  get mild() {
+    return tr('Leve', 'Mild');
+  },
+  get moderate() {
+    return tr('Moderado', 'Moderate');
+  },
+  get severe() {
+    return tr('Grave', 'Severe');
+  },
 };
 
 /** Pregunta que Claude hace tras ver las fotos. */
@@ -124,22 +160,46 @@ export type AnswerDiagnosisInput = z.infer<typeof answerDiagnosisSchema>;
 export const CARE_AREAS = ['water', 'light', 'soil', 'pot', 'fertilizer', 'humidity', 'temperature', 'pests', 'other'] as const;
 
 export const CARE_AREA_LABELS: Record<(typeof CARE_AREAS)[number], string> = {
-  water: 'Riego',
-  light: 'Luz',
-  soil: 'Sustrato',
-  pot: 'Maceta',
-  fertilizer: 'Abono',
-  humidity: 'Humedad',
-  temperature: 'Temperatura',
-  pests: 'Plagas',
-  other: 'Otros',
+  get water() {
+    return tr('Riego', 'Watering');
+  },
+  get light() {
+    return tr('Luz', 'Light');
+  },
+  get soil() {
+    return tr('Sustrato', 'Soil');
+  },
+  get pot() {
+    return tr('Maceta', 'Pot');
+  },
+  get fertilizer() {
+    return tr('Abono', 'Fertilizer');
+  },
+  get humidity() {
+    return tr('Humedad', 'Humidity');
+  },
+  get temperature() {
+    return tr('Temperatura', 'Temperature');
+  },
+  get pests() {
+    return tr('Plagas', 'Pests');
+  },
+  get other() {
+    return tr('Otros', 'Other');
+  },
 };
 
 export const TREATMENT_WHEN = ['hoy', 'esta_semana', 'continuo'] as const;
 export const TREATMENT_WHEN_LABELS: Record<(typeof TREATMENT_WHEN)[number], string> = {
-  hoy: 'Hoy',
-  esta_semana: 'Esta semana',
-  continuo: 'A partir de ahora',
+  get hoy() {
+    return tr('Hoy', 'Today');
+  },
+  get esta_semana() {
+    return tr('Esta semana', 'This week');
+  },
+  get continuo() {
+    return tr('A partir de ahora', 'From now on');
+  },
 };
 
 /** Diagnóstico final con plan de tratamiento. */

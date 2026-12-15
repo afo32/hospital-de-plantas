@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 
@@ -23,7 +24,10 @@ export class UsageService {
   async assertAvailable(userId: string, kind: UsageKind, limit: number): Promise<void> {
     if ((await this.used(userId, kind)) >= limit) {
       throw new HttpException(
-        `Has llegado al límite de ${limit} por hoy. Vuelve a intentarlo mañana.`,
+        tr(
+          `Has llegado al límite de ${limit} por hoy. Vuelve a intentarlo mañana.`,
+          `You've reached today's limit of ${limit}. Try again tomorrow.`,
+        ),
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }

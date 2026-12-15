@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { Platform, StyleSheet, TextInput, View } from 'react-native';
 import { colors, fonts, radius, space } from '@/theme/tokens';
 import { SearchLeafIcon } from './icons';
@@ -9,7 +10,7 @@ type Props = {
 };
 
 /** Buscador de plantas por nombre común o científico. */
-export function SearchField({ value, onChangeText, placeholder = 'Busca por nombre: monstera, romero…' }: Props) {
+export function SearchField({ value, onChangeText, placeholder = tr('Busca por nombre: monstera, romero…', 'Search by name: monstera, rosemary…') }: Props) {
   return (
     <View style={styles.wrap}>
       <SearchLeafIcon color={colors.barkSoft} size={22} />
@@ -21,7 +22,7 @@ export function SearchField({ value, onChangeText, placeholder = 'Busca por nomb
         style={styles.input}
         autoCorrect={false}
         returnKeyType="search"
-        accessibilityLabel="Buscar planta"
+        accessibilityLabel={tr('Buscar planta', 'Search plant')}
       />
     </View>
   );

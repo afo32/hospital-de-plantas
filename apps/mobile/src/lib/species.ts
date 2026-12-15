@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import {
   identifyResponseSchema,
   type IdentifyResponse,
@@ -35,7 +36,7 @@ export async function resolveSpecies(s: SpeciesSummary): Promise<string> {
       },
     }),
   );
-  if (!saved.id) throw new Error('No se pudo guardar la especie');
+  if (!saved.id) throw new Error(tr('No se pudo guardar la especie', 'Couldn\'t save the species'));
   return saved.id;
 }
 

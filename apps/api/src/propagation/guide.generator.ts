@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { Injectable, Logger } from '@nestjs/common';
 import { type PropagationGuide, propagationGuideSchema, PROPAGATION_METHODS, type PropagationMethod } from '@hdp/shared';
-import { askStructured } from '../ai/ask.js';
+import { askStructured, languageRule } from '../ai/ask.js';
 import { env } from '../config/env.js';
 
 const SYSTEM_PROMPT = `Eres un viverista con muchos años de experiencia multiplicando plantas en casa y en vivero. Escribes guías paso a paso para una app en español de España, tuteando, para gente sin experiencia.
@@ -28,6 +28,8 @@ export type GuideInput = {
   method: PropagationMethod;
   /** Texto de la ficha (semilla y propagación), para ser coherentes */
   reference: string | null;
+  /** Idioma en que se escribe la guía */
+  lang: 'es' | 'en';
 };
 
 /** Escribe con Claude la guía de una especie para un método. */
@@ -42,11 +44,11 @@ export class GuideGenerator {
 
   async generate(input: GuideInput): Promise<PropagationGuide> {
     const started = Date.now();
-    const label = PROPAGATION_METHODS.find((m) => m.value === input.method)!.label.toLowerCase();
+    const label = input.method;
     const out = await askStructured(this.client!, this.logger, {
       model: env.ANTHROPIC_MODEL_CONTENT,
       schema: propagationGuideSchema,
-      system: SYSTEM_PROMPT,
+      system: SYSTEM_PROMPT + languageRule(input.lang),
       maxTokens: 7000,
       timeoutMs: 180_000,
       content: [

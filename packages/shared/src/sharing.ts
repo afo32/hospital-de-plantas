@@ -1,19 +1,32 @@
 import { z } from 'zod';
+import { m, tr } from './i18n.js';
 
 /* =====================================================================
  * Jardines compartidos: miembros, roles, invitaciones y actividad
  * ===================================================================== */
 
 export const ROLE_LABELS = {
-  owner: 'Dueño',
-  editor: 'Cuida',
-  viewer: 'Solo mira',
+  get owner() {
+    return tr('Dueño', 'Owner');
+  },
+  get editor() {
+    return tr('Cuida', 'Caretaker');
+  },
+  get viewer() {
+    return tr('Solo mira', 'Viewer');
+  },
 } as const;
 
 export const ROLE_HINTS = {
-  owner: 'Puede hacerlo todo: invitar, cambiar permisos y borrar el jardín.',
-  editor: 'Puede regar, añadir plantas, escribir notas y hacer revisiones de salud.',
-  viewer: 'Ve las plantas y sus cuidados, pero no puede cambiar nada.',
+  get owner() {
+    return tr('Puede hacerlo todo: invitar, cambiar permisos y borrar el jardín.', 'Can do everything: invite people, change permissions and delete the garden.');
+  },
+  get editor() {
+    return tr('Puede regar, añadir plantas, escribir notas y hacer revisiones de salud.', 'Can water, add plants, write notes and run health checks.');
+  },
+  get viewer() {
+    return tr('Ve las plantas y sus cuidados, pero no puede cambiar nada.', 'Can see the plants and their care, but cannot change anything.');
+  },
 } as const;
 
 export const gardenRoleSchema = z.enum(['owner', 'editor', 'viewer']);
@@ -23,7 +36,7 @@ export const inviteRoleSchema = z.enum(['editor', 'viewer']);
 /** Máximo de personas por jardín. */
 export const MAX_GARDEN_MEMBERS = 10;
 
-export const gardenNameSchema = z.string().trim().min(1, 'Ponle un nombre').max(40, 'Máximo 40 caracteres');
+export const gardenNameSchema = z.string().trim().min(1, m('Ponle un nombre', 'Give it a name')).max(40, m('Máximo 40 caracteres', '40 characters maximum'));
 
 export const createGardenSchema = z.object({ name: gardenNameSchema });
 export type CreateGardenInput = z.infer<typeof createGardenSchema>;
@@ -43,9 +56,13 @@ export type GardenSummary = z.infer<typeof gardenSummarySchema>;
  * "Jardín de Juan", para no confundirlos con el tuyo.
  */
 export function gardenLabel(g: { name: string; role: string; ownerName?: string | null }): string {
-  if (g.role !== 'owner' && g.ownerName && g.name.trim().toLowerCase() === 'mi jardín') {
-    return `Jardín de ${g.ownerName.split(' ')[0]}`;
+  const generic = ['mi jardín', 'my garden'].includes(g.name.trim().toLowerCase());
+  if (g.role !== 'owner' && g.ownerName && generic) {
+    const first = g.ownerName.split(' ')[0];
+    return tr(`Jardín de ${first}`, `${first}'s garden`);
   }
+  // El jardín por defecto se llama "Mi jardín": se muestra en el idioma de la app.
+  if (generic) return tr('Mi jardín', 'My garden');
   return g.name;
 }
 

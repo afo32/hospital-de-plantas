@@ -31,9 +31,11 @@ export type GbifSpecies = {
   scientificName: string;
   family: string | null;
   commonNameEs: string | null;
+  commonNameEn: string | null;
 };
 
 const SPANISH = new Set(['spa', 'es', 'esp', 'spanish']);
+const ENGLISH = new Set(['eng', 'en', 'english']);
 
 @Injectable()
 export class GbifProvider {
@@ -75,11 +77,13 @@ export class GbifProvider {
       if (seen.has(k)) continue;
       seen.add(k);
       const es = r.vernacularNames?.find((v) => v.language && SPANISH.has(v.language.toLowerCase()));
+      const en = r.vernacularNames?.find((v) => v.language && ENGLISH.has(v.language.toLowerCase()));
       out.push({
         gbifKey: r.nubKey ?? r.key,
         scientificName: name,
         family: r.family ?? null,
         commonNameEs: es ? capitalize(es.vernacularName) : null,
+        commonNameEn: en ? capitalize(en.vernacularName) : null,
       });
       if (out.length >= limit) break;
     }

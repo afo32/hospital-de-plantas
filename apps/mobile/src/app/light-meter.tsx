@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import type { LightLevel, PlantDetail, SpeciesDetail } from '@hdp/shared';
 import { LightSensor } from 'expo-sensors';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -15,10 +16,10 @@ import { colors, radius, space } from '@/theme/tokens';
 
 /** Zonas de luz (lux) y su equivalencia con las opciones del cuestionario. */
 const ZONES: { max: number; level: LightLevel; label: string; color: string }[] = [
-  { max: 1_000, level: 'low', label: 'Poca luz', color: '#8C7A63' },
-  { max: 10_000, level: 'bright_indirect', label: 'Luz indirecta', color: '#8BA66A' },
-  { max: 20_000, level: 'partial_sun', label: 'Luz brillante / sol parcial', color: '#B8893B' },
-  { max: Infinity, level: 'full_sun', label: 'Sol directo', color: '#C9772E' },
+  { max: 1_000, level: 'low', get label() { return tr('Poca luz', 'Low light'); }, color: '#8C7A63' },
+  { max: 10_000, level: 'bright_indirect', get label() { return tr('Luz indirecta', 'Indirect light'); }, color: '#8BA66A' },
+  { max: 20_000, level: 'partial_sun', get label() { return tr('Luz brillante / sol parcial', 'Bright light / partial sun'); }, color: '#B8893B' },
+  { max: Infinity, level: 'full_sun', get label() { return tr('Sol directo', 'Direct sun'); }, color: '#C9772E' },
 ];
 const SCALE_MAX = 30_000;
 const zoneOf = (lux: number) => ZONES.find((z) => lux < z.max) ?? ZONES[ZONES.length - 1]!;
@@ -73,16 +74,16 @@ export default function LightMeterScreen() {
       ? null
       : verdictLux < range.min
         ? {
-            text: `Le falta luz: necesita al menos ${range.min.toLocaleString('es-ES')} lux.`,
+            text: tr(`Le falta luz: necesita al menos ${range.min.toLocaleString('es-ES')} lux.`, `Not enough light: it needs at least ${range.min.toLocaleString('en-GB')} lux.`),
             color: colors.berry,
           }
         : verdictLux > range.max
           ? {
-              text: `Demasiada luz: por encima de ${range.max.toLocaleString('es-ES')} lux puede quemarse.`,
+              text: tr(`Demasiada luz: por encima de ${range.max.toLocaleString('es-ES')} lux puede quemarse.`, `Too much light: above ${range.max.toLocaleString('en-GB')} lux it can scorch.`),
               color: colors.ember,
             }
           : {
-              text: `Buen sitio: está dentro de su rango (${range.min.toLocaleString('es-ES')}–${range.max.toLocaleString('es-ES')} lux).`,
+              text: tr(`Buen sitio: está dentro de su rango (${range.min.toLocaleString('es-ES')}–${range.max.toLocaleString('es-ES')} lux).`, `Good spot: it's within its range (${range.min.toLocaleString('en-GB')}–${range.max.toLocaleString('en-GB')} lux).`),
               color: colors.moss,
             };
 
@@ -95,7 +96,7 @@ export default function LightMeterScreen() {
       await updatePlant(plantId, { lightLux: value, lightLevel: zoneOf(value).level });
       router.back();
     } catch (err) {
-      Alert.alert('No se pudo guardar', err instanceof Error ? err.message : 'Inténtalo de nuevo.');
+      Alert.alert(tr('No se pudo guardar', 'Couldn\'t save'), err instanceof Error ? err.message : tr('Inténtalo de nuevo.', 'Try again.'));
     } finally {
       setSaving(false);
     }
@@ -105,12 +106,9 @@ export default function LightMeterScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Card>
         <AppText variant="heading" color={colors.mossDeep}>
-          Cómo medir
-        </AppText>
+          {tr('Cómo medir', 'How to measure')}</AppText>
         <AppText>
-          Pon el móvil donde está la planta, con la pantalla hacia la ventana (la cámara frontal mira a la luz). Espera
-          unos segundos a que el número se estabilice. Mide a la hora de más luz del día.
-        </AppText>
+          {tr('Pon el móvil donde está la planta, con la pantalla hacia la ventana (la cámara frontal mira a la luz). Espera unos segundos a que el número se estabilice. Mide a la hora de más luz del día.', 'Put the phone where the plant is, with the screen facing the window (the front camera faces the light). Wait a few seconds for the number to settle. Measure at the brightest time of day.')}</AppText>
       </Card>
 
       {available === null ? <ActivityIndicator color={colors.moss} /> : null}
@@ -118,17 +116,15 @@ export default function LightMeterScreen() {
       {available === false ? (
         <Card>
           <AppText variant="heading" color={colors.mossDeep}>
-            Este móvil no tiene sensor de luz accesible
-          </AppText>
+            {tr('Este móvil no tiene sensor de luz accesible', 'This phone has no accessible light sensor')}</AppText>
           <AppText>
             {Platform.OS === 'ios'
-              ? 'El iPhone no permite a las apps leer su sensor de luz.'
-              : 'No encontramos el sensor de luz.'}{' '}
-            Guíate por esto:
-          </AppText>
+              ? tr('El iPhone no permite a las apps leer su sensor de luz.', 'iPhones don\'t let apps read the light sensor.')
+              : tr('No encontramos el sensor de luz.', 'We couldn\'t find the light sensor.')}{' '}
+            {tr('Guíate por esto:', 'Use this as a guide:')}</AppText>
           <AppText>
             {
-              '· Poca luz: lejos de ventanas, puedes leer pero cuesta.\n· Indirecta: cerca de una ventana sin sol directo; ves el cielo.\n· Brillante: junto a la ventana, sol suave unas horas.\n· Sol directo: el sol da en la planta más de 4 horas.'
+              tr('· Poca luz: lejos de ventanas, puedes leer pero cuesta.\n· Indirecta: cerca de una ventana sin sol directo; ves el cielo.\n· Brillante: junto a la ventana, sol suave unas horas.\n· Sol directo: el sol da en la planta más de 4 horas.', '· Low light: far from windows, you can read but it\'s a strain.\n· Indirect: near a window with no direct sun; you can see the sky.\n· Bright: next to the window, gentle sun for a few hours.\n· Direct sun: the sun hits the plant for more than 4 hours.')
             }
           </AppText>
         </Card>
@@ -138,12 +134,11 @@ export default function LightMeterScreen() {
         <Card style={styles.meter}>
           <SunIcon color={zone.color} size={40} />
           <AppText variant="hero" color={colors.mossDeep}>
-            {shown!.toLocaleString('es-ES')} lux
+            {shown!.toLocaleString(tr('es-ES', 'en-GB'))} lux
           </AppText>
           {frozen != null ? (
             <AppText variant="label" color={colors.gold}>
-              MEDIDA FIJADA
-            </AppText>
+              {tr('MEDIDA FIJADA', 'MEASUREMENT FIXED')}</AppText>
           ) : null}
           <AppText variant="heading" color={zone.color}>
             {zone.label}
@@ -185,7 +180,7 @@ export default function LightMeterScreen() {
 
           {range ? (
             <AppText variant="small" color={colors.barkSoft} center>
-              Franja verde: lo que necesita {plant?.plant.name ?? 'la planta'}
+              {tr('Franja verde: lo que necesita ', 'Green band: what it needs ')}{plant?.plant.name ?? tr('la planta', 'the plant')}
             </AppText>
           ) : null}
           {verdict ? (
@@ -200,9 +195,9 @@ export default function LightMeterScreen() {
 
       {available && lux != null && range ? (
         frozen == null ? (
-          <Button label="Fijar esta medida" variant="outline" onPress={() => setFrozen(lux)} />
+          <Button label={tr('Fijar esta medida', 'Fix this measurement')} variant="outline" onPress={() => setFrozen(lux)} />
         ) : (
-          <Button label="Volver a medir" variant="ghost" onPress={() => setFrozen(null)} />
+          <Button label={tr('Volver a medir', 'Measure again')} variant="ghost" onPress={() => setFrozen(null)} />
         )
       ) : null}
 
@@ -222,7 +217,7 @@ export default function LightMeterScreen() {
 
       {plantId && ((available && lux != null) || estimated != null) ? (
         <Button
-          label={`Guardar ${frozen != null ? 'esta medida ' : estimated != null && !available ? 'la estimación ' : ''}para ${plant?.plant.name ?? 'la planta'}`}
+          label={tr(`Guardar ${frozen != null ? 'esta medida ' : estimated != null && !available ? 'la estimación ' : ''}para ${plant?.plant.name ?? 'la planta'}`, `Save ${frozen != null ? 'this measurement ' : estimated != null && !available ? 'the estimate ' : ''}for ${plant?.plant.name ?? 'the plant'}`)}
           onPress={save}
           loading={saving}
         />

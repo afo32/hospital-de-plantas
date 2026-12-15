@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { type AppVersion, appVersionSchema } from '@hdp/shared';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Application from 'expo-application';
@@ -72,20 +73,20 @@ export function UpdatePrompt() {
       <View style={styles.backdrop}>
         <View style={styles.sheet}>
           <AppText variant="heading" color={colors.mossDeep} center>
-            {info.forced ? 'Actualiza la app' : 'Hay una versión nueva 🌱'}
+            {info.forced ? tr('Actualiza la app', 'Update the app') : tr('Hay una versión nueva 🌱', 'There\'s a new version 🌱')}
           </AppText>
           <AppText color={colors.bark} center>
             {info.forced
-              ? 'Esta versión de Hospital de Plantas ya no funciona bien con el servidor. Actualízala para seguir cuidando tus plantas.'
-              : 'Actualiza Hospital de Plantas para tener las últimas mejoras y arreglos.'}
+              ? tr('Esta versión de Hospital de Plantas ya no funciona bien con el servidor. Actualízala para seguir cuidando tus plantas.', 'This version of Hospital de Plantas no longer works properly with the server. Update it to keep caring for your plants.')
+              : tr('Actualiza Hospital de Plantas para tener las últimas mejoras y arreglos.', 'Update Hospital de Plantas to get the latest improvements and fixes.')}
           </AppText>
           {info.v.message ? (
             <AppText variant="small" color={colors.barkSoft} center>
               {info.v.message}
             </AppText>
           ) : null}
-          <Button label="Actualizar" onPress={openStore} />
-          {!info.forced ? <Button label="Ahora no" variant="ghost" onPress={later} /> : null}
+          <Button label={tr('Actualizar', 'Update')} onPress={openStore} />
+          {!info.forced ? <Button label={tr('Ahora no', 'Not now')} variant="ghost" onPress={later} /> : null}
         </View>
       </View>
     </Modal>

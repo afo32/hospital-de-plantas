@@ -1,3 +1,5 @@
+import { loc, locHint } from '@hdp/shared';
+import { tr } from '@hdp/shared';
 import { REPOT_SIGNS } from '@hdp/shared';
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -25,24 +27,22 @@ export function RepotCheckSheet({ visible, initial, onSave, onClose }: Props) {
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Cerrar" />
+      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={tr('Cerrar', 'Close')} />
       <SafeAreaView edges={['bottom']} style={styles.sheet}>
         <View style={styles.handle} />
         <AppText variant="heading" color={colors.mossDeep}>
-          ¿Necesita trasplante?
-        </AppText>
+          {tr('¿Necesita trasplante?', 'Does it need repotting?')}</AppText>
         <AppText color={colors.barkSoft}>
-          Marca lo que ves ahora en la planta. Con 2 o más señales, toca cambiarla de maceta.
-        </AppText>
+          {tr('Marca lo que ves ahora en la planta. Con 2 o más señales, toca cambiarla de maceta.', 'Tick what you see on the plant now. With 2 or more signs, it\'s time for a new pot.')}</AppText>
         <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
           <OptionList
-            options={REPOT_SIGNS.map((s) => ({ value: s.value, label: s.label, hint: s.hint }))}
+            options={REPOT_SIGNS.map((s) => ({ value: s.value, label: loc(s), hint: locHint(s) }))}
             value={signs}
             onChange={toggle}
           />
         </ScrollView>
-        <Button label={signs.length ? `Guardar (${signs.length})` : 'No veo ninguna'} onPress={() => onSave(signs)} />
-        <Button label="Cancelar" variant="ghost" onPress={onClose} />
+        <Button label={signs.length ? tr(`Guardar (${signs.length})`, `Save (${signs.length})`) : tr('No veo ninguna', 'I don\'t see any')} onPress={() => onSave(signs)} />
+        <Button label={tr('Cancelar', 'Cancel')} variant="ghost" onPress={onClose} />
       </SafeAreaView>
     </Modal>
   );

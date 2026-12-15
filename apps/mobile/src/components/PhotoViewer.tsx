@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
@@ -27,15 +28,15 @@ export function PhotoViewer({ photos, index, onClose }: Props) {
       <SafeAreaView style={styles.backdrop}>
         <View style={styles.top}>
           <AppText variant="label" color={colors.vellum}>
-            {many ? `${current + 1} de ${photos.length}` : ''}
+            {many ? tr(`${current + 1} de ${photos.length}`, `${current + 1} of ${photos.length}`) : ''}
           </AppText>
-          <Pressable onPress={onClose} accessibilityLabel="Cerrar foto" hitSlop={12}>
+          <Pressable onPress={onClose} accessibilityLabel={tr('Cerrar foto', 'Close photo')} hitSlop={12}>
             <AppText variant="heading" color={colors.vellum}>
               ✕
             </AppText>
           </Pressable>
         </View>
-        <Pressable style={styles.flex} onPress={onClose} accessibilityLabel="Cerrar foto">
+        <Pressable style={styles.flex} onPress={onClose} accessibilityLabel={tr('Cerrar foto', 'Close photo')}>
           {url ? <Image source={imageSource(url)} style={styles.flex} contentFit="contain" /> : null}
         </Pressable>
         {many ? (
@@ -43,7 +44,7 @@ export function PhotoViewer({ photos, index, onClose }: Props) {
             <Pressable
               onPress={() => setCurrent((c) => (c - 1 + photos.length) % photos.length)}
               style={styles.arrow}
-              accessibilityLabel="Foto anterior"
+              accessibilityLabel={tr('Foto anterior', 'Previous photo')}
             >
               <AppText variant="title" color={colors.vellum}>
                 ‹
@@ -52,7 +53,7 @@ export function PhotoViewer({ photos, index, onClose }: Props) {
             <Pressable
               onPress={() => setCurrent((c) => (c + 1) % photos.length)}
               style={styles.arrow}
-              accessibilityLabel="Foto siguiente"
+              accessibilityLabel={tr('Foto siguiente', 'Next photo')}
             >
               <AppText variant="title" color={colors.vellum}>
                 ›

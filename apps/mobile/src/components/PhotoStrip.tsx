@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { imageSource } from '@/lib/media';
@@ -18,7 +19,7 @@ export function PhotoStrip({ photos, size = 84, onPress, onRemove }: Props) {
     <View style={styles.row}>
       {photos.map((p, i) => (
         <View key={`${p}-${i}`}>
-          <Pressable onPress={onPress ? () => onPress(i) : undefined} accessibilityLabel={`Foto ${i + 1}`}>
+          <Pressable onPress={onPress ? () => onPress(i) : undefined} accessibilityLabel={tr(`Foto ${i + 1}`, `Photo ${i + 1}`)}>
             <Image
               source={p.startsWith('/files/') || p.startsWith('http') ? imageSource(p) : { uri: p }}
               style={[styles.thumb, { width: size, height: size }]}
@@ -31,7 +32,7 @@ export function PhotoStrip({ photos, size = 84, onPress, onRemove }: Props) {
               onPress={() => onRemove(i)}
               style={styles.remove}
               hitSlop={8}
-              accessibilityLabel={`Quitar foto ${i + 1}`}
+              accessibilityLabel={tr(`Quitar foto ${i + 1}`, `Remove photo ${i + 1}`)}
             >
               <AppText variant="label" color={colors.vellum}>
                 ✕

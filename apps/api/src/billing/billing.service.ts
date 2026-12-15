@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { HttpException, Injectable, Logger } from '@nestjs/common';
 import { type BillingStatus, PAYMENT_REQUIRED_STATUS } from '@hdp/shared';
 import { env } from '../config/env.js';
@@ -106,7 +107,10 @@ export class BillingService {
       return source;
     }
     throw new HttpException(
-      `Ya has usado tus ${env.FREE_DIAGNOSES_PER_MONTH} revisiones gratis de este mes. Hazte Premium o compra un paquete de revisiones para seguir.`,
+      tr(
+        `Ya has usado tus ${env.FREE_DIAGNOSES_PER_MONTH} revisiones gratis de este mes. Hazte Premium o compra un paquete de revisiones para seguir.`,
+        `You've used your ${env.FREE_DIAGNOSES_PER_MONTH} free health checks this month. Go Premium or buy a pack of checks to continue.`,
+      ),
       PAYMENT_REQUIRED_STATUS,
     );
   }

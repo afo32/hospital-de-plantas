@@ -1,3 +1,6 @@
+import { tr } from '@hdp/shared';
+// Primero: fija el idioma antes de que se pinte nada.
+import { LanguageProvider, useLanguage } from '@/lib/i18n';
 import {
   CormorantGaramond_600SemiBold,
   CormorantGaramond_600SemiBold_Italic,
@@ -12,7 +15,7 @@ import { StatusBar } from 'expo-status-bar';
 import NetInfo from '@react-native-community/netinfo';
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
-import { useEffect } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 import { AppState, Platform } from 'react-native';
 import { flushQueue } from '@/lib/offline';
 import { emitGardenChanged } from '@/lib/events';
@@ -51,13 +54,37 @@ export default function RootLayout() {
   const fontsReady = loaded || !!error;
 
   return (
-    <AuthProvider>
-      <ThemeProvider value={navTheme}>
-        <StatusBar style="dark" />
-        <RootNavigator fontsReady={fontsReady} />
-        {fontsReady ? <UpdatePrompt /> : null}
-      </ThemeProvider>
-    </AuthProvider>
+    <LanguageProvider>
+      <AuthProvider>
+        <ThemeProvider value={navTheme}>
+          <StatusBar style="dark" />
+          <LocalizedTree fontsReady={fontsReady} />
+        </ThemeProvider>
+      </AuthProvider>
+    </LanguageProvider>
+  );
+}
+
+/** Al cambiar de idioma se vuelve a montar toda la navegación para que cada texto salga en el nuevo. */
+function LocalizedTree({ fontsReady }: { fontsReady: boolean }) {
+  const { lang } = useLanguage();
+  const { status } = useAuth();
+  const first = useRef(true);
+
+  // Los recordatorios del móvil se escribieron en el idioma anterior: se reprograman.
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (status === 'signedIn') void syncReminders().catch(() => undefined);
+  }, [lang, status]);
+
+  return (
+    <Fragment key={lang}>
+      <RootNavigator fontsReady={fontsReady} />
+      {fontsReady ? <UpdatePrompt /> : null}
+    </Fragment>
   );
 }
 
@@ -126,21 +153,21 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
       {/* Con sesión: el jardín. Sin sesión: login y registro. Expo Router redirige solo. */}
       <Stack.Protected guard={signedIn} redirectTo="/login">
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="add" options={{ title: 'Añadir planta' }} />
-        <Stack.Screen name="identify" options={{ title: 'Identificar planta' }} />
-        <Stack.Screen name="species/[id]" options={{ title: '', headerBackTitle: 'Volver' }} />
-        <Stack.Screen name="plant-setup/[speciesId]" options={{ title: 'Añadir planta' }} />
-        <Stack.Screen name="plant/[id]" options={{ title: '', headerBackTitle: 'Volver' }} />
-        <Stack.Screen name="light-meter" options={{ title: 'Medidor de luz' }} />
-        <Stack.Screen name="diagnose/[plantId]" options={{ title: 'Revisar su salud' }} />
-        <Stack.Screen name="diagnosis/[id]" options={{ title: 'Salud', headerBackTitle: 'Volver' }} />
-        <Stack.Screen name="gardens/index" options={{ title: 'Tus jardines' }} />
-        <Stack.Screen name="gardens/[id]" options={{ title: 'Jardín', headerBackTitle: 'Volver' }} />
-        <Stack.Screen name="premium" options={{ title: 'Hospital de Plantas+', headerBackTitle: 'Volver' }} />
-        <Stack.Screen name="crianza/nueva" options={{ title: 'Nueva crianza' }} />
-        <Stack.Screen name="crianza/[id]" options={{ title: 'Crianza', headerBackTitle: 'Volver' }} />
-        <Stack.Screen name="unirse/index" options={{ title: 'Unirme a un jardín' }} />
-        <Stack.Screen name="unirse/[code]" options={{ title: 'Invitación' }} />
+        <Stack.Screen name="add" options={{ title: tr('Añadir planta', 'Add plant') }} />
+        <Stack.Screen name="identify" options={{ title: tr('Identificar planta', 'Identify plant') }} />
+        <Stack.Screen name="species/[id]" options={{ title: '', headerBackTitle: tr('Volver', 'Back') }} />
+        <Stack.Screen name="plant-setup/[speciesId]" options={{ title: tr('Añadir planta', 'Add plant') }} />
+        <Stack.Screen name="plant/[id]" options={{ title: '', headerBackTitle: tr('Volver', 'Back') }} />
+        <Stack.Screen name="light-meter" options={{ title: tr('Medidor de luz', 'Light meter') }} />
+        <Stack.Screen name="diagnose/[plantId]" options={{ title: tr('Revisar su salud', 'Check its health') }} />
+        <Stack.Screen name="diagnosis/[id]" options={{ title: tr('Salud', 'Health'), headerBackTitle: tr('Volver', 'Back') }} />
+        <Stack.Screen name="gardens/index" options={{ title: tr('Tus jardines', 'Your gardens') }} />
+        <Stack.Screen name="gardens/[id]" options={{ title: tr('Jardín', 'Garden'), headerBackTitle: tr('Volver', 'Back') }} />
+        <Stack.Screen name="premium" options={{ title: 'Hospital de Plantas+', headerBackTitle: tr('Volver', 'Back') }} />
+        <Stack.Screen name="crianza/nueva" options={{ title: tr('Nueva crianza', 'New propagation') }} />
+        <Stack.Screen name="crianza/[id]" options={{ title: tr('Crianza', 'Propagation'), headerBackTitle: tr('Volver', 'Back') }} />
+        <Stack.Screen name="unirse/index" options={{ title: tr('Unirme a un jardín', 'Join a garden') }} />
+        <Stack.Screen name="unirse/[code]" options={{ title: tr('Invitación', 'Invitation') }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn} redirectTo="/">
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />

@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { gardenLabel, type InvitePreview, normalizeInviteCode, ROLE_HINTS, ROLE_LABELS } from '@hdp/shared';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -27,7 +28,7 @@ export function JoinInvite({ initialCode }: { initialCode?: string }) {
     try {
       setPreview(await previewInvite(normalizeInviteCode(raw)));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo comprobar el código');
+      setError(err instanceof Error ? err.message : tr('No se pudo comprobar el código', 'Couldn\'t check the code'));
     } finally {
       setLoading(false);
     }
@@ -45,7 +46,7 @@ export function JoinInvite({ initialCode }: { initialCode?: string }) {
       await reloadUser();
       router.replace('/');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo unir al jardín');
+      setError(err instanceof Error ? err.message : tr('No se pudo unir al jardín', 'Couldn\'t join the garden'));
       setJoining(false);
     }
   };
@@ -63,10 +64,9 @@ export function JoinInvite({ initialCode }: { initialCode?: string }) {
       {!initialCode ? (
         <>
           <AppText color={colors.barkSoft}>
-            Escribe el código que te han enviado. Tiene 8 letras y números, por ejemplo HOJA-7K3Q.
-          </AppText>
+            {tr('Escribe el código que te han enviado. Tiene 8 letras y números, por ejemplo HOJA-7K3Q.', 'Type the code you were sent. It has 8 letters and numbers, for example HOJA-7K3Q.')}</AppText>
           <TextField
-            label="Código de invitación"
+            label={tr('Código de invitación', 'Invitation code')}
             value={code}
             onChangeText={(t) => {
               setCode(t.toUpperCase());
@@ -80,7 +80,7 @@ export function JoinInvite({ initialCode }: { initialCode?: string }) {
             onSubmitEditing={() => valid && void check(code)}
           />
           {!preview ? (
-            <Button label="Comprobar" onPress={() => void check(code)} disabled={!valid} loading={loading} />
+            <Button label={tr('Comprobar', 'Check')} onPress={() => void check(code)} disabled={!valid} loading={loading} />
           ) : null}
         </>
       ) : loading ? (
@@ -88,7 +88,7 @@ export function JoinInvite({ initialCode }: { initialCode?: string }) {
       ) : null}
 
       {error ? (
-        <Banner tone="warning" title="No se puede usar esta invitación">
+        <Banner tone="warning" title={tr('No se puede usar esta invitación', 'This invitation can\'t be used')}>
           <AppText variant="small" color={colors.berry}>
             {error}
           </AppText>
@@ -98,7 +98,7 @@ export function JoinInvite({ initialCode }: { initialCode?: string }) {
       {preview ? (
         <Card style={styles.card}>
           <AppText variant="label" color={colors.gold}>
-            {preview.invitedBy ? `${preview.invitedBy.toUpperCase()} TE INVITA A` : 'TE INVITAN A'}
+            {preview.invitedBy ? tr(`${preview.invitedBy.toUpperCase()} TE INVITA A`, `${preview.invitedBy.toUpperCase()} INVITES YOU TO`) : tr('TE INVITAN A', 'YOU\'RE INVITED TO')}
           </AppText>
           <AppText variant="title" color={colors.mossDeep}>
             {gardenLabel({ name: preview.gardenName, role: preview.role, ownerName: preview.invitedBy })}
@@ -113,11 +113,11 @@ export function JoinInvite({ initialCode }: { initialCode?: string }) {
           </AppText>
           {preview.alreadyMember ? (
             <>
-              <AppText color={colors.moss}>Ya estás en este jardín.</AppText>
-              <Button label="Ir al jardín" onPress={goThere} />
+              <AppText color={colors.moss}>{tr('Ya estás en este jardín.', 'You\'re already in this garden.')}</AppText>
+              <Button label={tr('Ir al jardín', 'Go to the garden')} onPress={goThere} />
             </>
           ) : (
-            <Button label="Unirme al jardín" onPress={join} loading={joining} />
+            <Button label={tr('Unirme al jardín', 'Join the garden')} onPress={join} loading={joining} />
           )}
         </Card>
       ) : null}

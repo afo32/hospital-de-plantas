@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { Platform, TurboModuleRegistry } from 'react-native';
 
@@ -40,7 +41,7 @@ export async function getGoogleIdToken(): Promise<string> {
     const response = await GoogleSignin.signIn();
     if (!isSuccessResponse(response)) throw new GoogleCancelled();
     const { idToken } = response.data;
-    if (!idToken) throw new Error('Google no devolvió el token. Revisa el ID de cliente web.');
+    if (!idToken) throw new Error(tr('Google no devolvió el token. Revisa el ID de cliente web.', 'Google didn\'t return the token. Check the web client ID.'));
     return idToken;
   } catch (err) {
     if (err instanceof GoogleCancelled) throw err;
@@ -49,14 +50,14 @@ export async function getGoogleIdToken(): Promise<string> {
         case statusCodes.SIGN_IN_CANCELLED:
           throw new GoogleCancelled();
         case statusCodes.IN_PROGRESS:
-          throw new Error('Ya hay un inicio de sesión con Google en curso.');
+          throw new Error(tr('Ya hay un inicio de sesión con Google en curso.', 'A Google sign-in is already in progress.'));
         case statusCodes.PLAY_SERVICES_NOT_AVAILABLE:
-          throw new Error('Este móvil necesita Google Play Services actualizado.');
+          throw new Error(tr('Este móvil necesita Google Play Services actualizado.', 'This phone needs an up-to-date Google Play Services.'));
         case '10': // DEVELOPER_ERROR: falta el cliente Android o el SHA-1 en Google Cloud
-          throw new Error('Google rechazó la configuración (DEVELOPER_ERROR). Revisa el cliente Android y su SHA-1.');
+          throw new Error(tr('Google rechazó la configuración (DEVELOPER_ERROR). Revisa el cliente Android y su SHA-1.', 'Google rejected the configuration (DEVELOPER_ERROR). Check the Android client and its SHA-1.'));
       }
     }
-    throw err instanceof Error ? err : new Error('No se pudo iniciar sesión con Google.');
+    throw err instanceof Error ? err : new Error(tr('No se pudo iniciar sesión con Google.', 'Couldn\'t sign in with Google.'));
   }
 }
 

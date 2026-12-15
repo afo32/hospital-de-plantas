@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { m, tr } from './i18n.js';
 import { daySchema } from './garden.js';
 import { photoBase64Schema } from './health.js';
 
@@ -7,15 +8,25 @@ import { photoBase64Schema } from './health.js';
  * ===================================================================== */
 
 export const PROPAGATION_METHODS = [
-  { value: 'seed', label: 'Semilla', hint: 'Sembrar y criar desde la semilla.' },
-  { value: 'cutting', label: 'Esqueje', hint: 'Enraizar un trozo de tallo u hoja de una planta.' },
-  { value: 'division', label: 'División de mata', hint: 'Separar una planta grande en varias con sus raíces.' },
-  { value: 'layering', label: 'Acodo', hint: 'Hacer que una rama eche raíces sin separarla de la madre.' },
+  { value: 'seed', label: 'Semilla', en: 'Seed', hint: 'Sembrar y criar desde la semilla.', hintEn: 'Sow and raise it from seed.' },
+  { value: 'cutting', label: 'Esqueje', en: 'Cutting', hint: 'Enraizar un trozo de tallo u hoja de una planta.', hintEn: 'Root a piece of stem or leaf from a plant.' },
+  { value: 'division', label: 'División de mata', en: 'Division', hint: 'Separar una planta grande en varias con sus raíces.', hintEn: 'Split a large plant into several, each with roots.' },
+  { value: 'layering', label: 'Acodo', en: 'Layering', hint: 'Hacer que una rama eche raíces sin separarla de la madre.', hintEn: 'Get a branch to root while still attached to the mother plant.' },
 ] as const;
 export type PropagationMethod = (typeof PROPAGATION_METHODS)[number]['value'];
 export const propagationMethodSchema = z.enum(['seed', 'cutting', 'division', 'layering']);
 
-export const DIFFICULTY_LABELS = { easy: 'Fácil', medium: 'Media', hard: 'Difícil' } as const;
+export const DIFFICULTY_LABELS = {
+  get easy() {
+    return tr('Fácil', 'Easy');
+  },
+  get medium() {
+    return tr('Media', 'Medium');
+  },
+  get hard() {
+    return tr('Difícil', 'Hard');
+  },
+} as const;
 
 /** Guía paso a paso que escribe la IA (una por especie y método, compartida por todos). */
 export const propagationGuideSchema = z.object({
@@ -66,7 +77,7 @@ export const createPropagationSchema = z.object({
   speciesId: z.uuid(),
   method: propagationMethodSchema,
   name: z.string().trim().max(50).optional(),
-  count: z.number().int().min(1, 'Al menos 1').max(1000, 'Máximo 1000'),
+  count: z.number().int().min(1, m('Al menos 1', 'At least 1')).max(1000, m('Máximo 1000', '1000 maximum')),
   /** Día en que empezó (por defecto, hoy) */
   startDay: daySchema.optional(),
 });
@@ -97,7 +108,7 @@ export const propagationLogInputSchema = z
     photos: z.array(photoBase64Schema).max(4).default([]),
   })
   .refine((n) => (n.text?.length ?? 0) > 0 || n.photos.length > 0, {
-    message: 'Escribe algo o añade una foto',
+    error: () => tr('Escribe algo o añade una foto', 'Write something or add a photo'),
     path: ['text'],
   });
 export type PropagationLogInput = z.input<typeof propagationLogInputSchema>;
@@ -180,10 +191,10 @@ export type PropagationDetail = z.infer<typeof propagationDetailSchema>;
  * ===================================================================== */
 
 export const REPORT_REASONS = [
-  { value: 'wrong', label: 'Información incorrecta' },
-  { value: 'dangerous', label: 'Consejo peligroso (tóxico, dañino…)' },
-  { value: 'offensive', label: 'Contenido ofensivo o inapropiado' },
-  { value: 'other', label: 'Otro problema' },
+  { value: 'wrong', label: 'Información incorrecta', en: 'Incorrect information' },
+  { value: 'dangerous', label: 'Consejo peligroso (tóxico, dañino…)', en: 'Dangerous advice (toxic, harmful…)' },
+  { value: 'offensive', label: 'Contenido ofensivo o inapropiado', en: 'Offensive or inappropriate content' },
+  { value: 'other', label: 'Otro problema', en: 'Another problem' },
 ] as const;
 
 export const createReportSchema = z.object({

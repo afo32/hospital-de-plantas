@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import type { z } from 'zod';
 import { ApiError } from './api';
 
@@ -21,5 +22,5 @@ export function validate<S extends z.ZodType>(
 /** Convierte un error del API en errores por campo + un mensaje general. */
 export function apiErrorToForm(err: unknown): { fields: FieldErrors; general: string } {
   if (err instanceof ApiError) return { fields: err.fieldErrors, general: err.message };
-  return { fields: {}, general: 'Algo salió mal. Inténtalo de nuevo.' };
+  return { fields: {}, general: tr('Algo salió mal. Inténtalo de nuevo.', 'Something went wrong. Try again.') };
 }

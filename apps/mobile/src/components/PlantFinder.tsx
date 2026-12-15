@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import type { PlantCategory, SpeciesSummary } from '@hdp/shared';
 import { labelOf, PLANT_CATEGORIES } from '@hdp/shared';
 import { router } from 'expo-router';
@@ -38,7 +39,7 @@ export function PlantFinder({ onPick, showIdentify = true }: Props = {}) {
     try {
       onPick(s, await resolveSpecies(s));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo elegir la planta');
+      setError(err instanceof Error ? err.message : tr('No se pudo elegir la planta', 'Couldn\'t choose the plant'));
     } finally {
       setPicking(null);
     }
@@ -65,7 +66,7 @@ export function PlantFinder({ onPick, showIdentify = true }: Props = {}) {
             setError('');
           }
         } catch (err) {
-          if (id === requestId.current) setError(err instanceof Error ? err.message : 'Error al buscar');
+          if (id === requestId.current) setError(err instanceof Error ? err.message : tr('Error al buscar', 'Search error'));
         } finally {
           if (id === requestId.current) setLoading(false);
         }
@@ -99,19 +100,16 @@ export function PlantFinder({ onPick, showIdentify = true }: Props = {}) {
         style={({ pressed }) => [styles.identify, pressed && styles.identifyPressed]}
       >
         <AppText variant="bodyStrong" color={colors.vellum}>
-          Identificar con fotos
-        </AppText>
+          {tr('Identificar con fotos', 'Identify with photos')}</AppText>
         <AppText variant="small" color={colors.parchmentDeep}>
-          Haz 3 fotos: planta entera, hoja de cerca y flor o tallo
-        </AppText>
+          {tr('Haz 3 fotos: planta entera, hoja de cerca y flor o tallo', 'Take 3 photos: whole plant, leaf close-up and flower or stem')}</AppText>
       </Pressable>
       ) : null}
 
       {!textSearch ? (
         <>
           <AppText variant="heading" color={colors.mossDeep}>
-            Por familia
-          </AppText>
+            {tr('Por familia', 'By family')}</AppText>
           <CategoryGrid selected={category} onSelect={onSelectCategory} />
         </>
       ) : null}
@@ -120,7 +118,7 @@ export function PlantFinder({ onPick, showIdentify = true }: Props = {}) {
         <View style={styles.results}>
           <View style={styles.resultsHeader}>
             <AppText variant="heading" color={colors.mossDeep}>
-              {category && !textSearch ? labelOf(PLANT_CATEGORIES, category) : 'Resultados'}
+              {category && !textSearch ? labelOf(PLANT_CATEGORIES, category) : tr('Resultados', 'Results')}
             </AppText>
             {loading ? <ActivityIndicator color={colors.moss} /> : null}
           </View>
@@ -129,8 +127,7 @@ export function PlantFinder({ onPick, showIdentify = true }: Props = {}) {
 
           {!loading && !error && results.length === 0 ? (
             <AppText color={colors.barkSoft}>
-              No encontramos esa planta. Prueba con el nombre científico o identifícala con fotos.
-            </AppText>
+              {tr('No encontramos esa planta. Prueba con el nombre científico o identifícala con fotos.', 'We couldn\'t find that plant. Try the scientific name or identify it with photos.')}</AppText>
           ) : null}
 
           {results.map((s) => (

@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import type { PlantDetail, SpeciesDetail, TaskType, UpdatePlantInput } from '@hdp/shared';
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -25,9 +26,9 @@ import { Banner } from '@/components/Banner';
 import { colors, radius, space } from '@/theme/tokens';
 
 const TABS = [
-  { value: 'care', label: 'Cuidado' },
-  { value: 'health', label: 'Salud' },
-  { value: 'notes', label: 'Notas' },
+  { value: 'care', get label() { return tr('Cuidado', 'Care'); } },
+  { value: 'health', get label() { return tr('Salud', 'Health'); } },
+  { value: 'notes', get label() { return tr('Notas', 'Notes'); } },
   { value: 'info', label: 'Info' },
 ] as const;
 type Tab = (typeof TABS)[number]['value'];
@@ -58,7 +59,7 @@ export default function PlantScreen() {
           .then(setSpecies)
           .catch(() => undefined);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo cargar la planta');
+      setError(err instanceof Error ? err.message : tr('No se pudo cargar la planta', 'Couldn\'t load the plant'));
     }
   }, [id]);
 
@@ -74,9 +75,9 @@ export default function PlantScreen() {
     } catch (err) {
       if (err instanceof QueuedOffline) {
         setOffline(true);
-        Alert.alert('Guardado sin conexión', err.message);
+        Alert.alert(tr('Guardado sin conexión', 'Saved offline'), err.message);
       } else {
-        Alert.alert('No se pudo guardar', err instanceof Error ? err.message : 'Inténtalo de nuevo.');
+        Alert.alert(tr('No se pudo guardar', 'Couldn\'t save'), err instanceof Error ? err.message : tr('Inténtalo de nuevo.', 'Try again.'));
       }
     } finally {
       setBusy(null);
@@ -96,9 +97,9 @@ export default function PlantScreen() {
       router.back();
     };
     if (Platform.OS === 'web') return void go();
-    Alert.alert('Quitar del jardín', '¿Seguro? Se borrará su historial de cuidados.', [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Quitar', style: 'destructive', onPress: () => void go() },
+    Alert.alert(tr('Quitar del jardín', 'Remove from garden'), tr('¿Seguro? Se borrará su historial de cuidados.', 'Are you sure? Its care history will be deleted.'), [
+      { text: tr('Cancelar', 'Cancel'), style: 'cancel' },
+      { text: tr('Quitar', 'Remove'), style: 'destructive', onPress: () => void go() },
     ]);
   };
 
@@ -110,7 +111,7 @@ export default function PlantScreen() {
             <AppText color={colors.berry} center>
               {error}
             </AppText>
-            <Button label="Reintentar" onPress={load} />
+            <Button label={tr('Reintentar', 'Retry')} onPress={load} />
           </>
         ) : (
           <ActivityIndicator color={colors.moss} size="large" />
@@ -141,13 +142,13 @@ export default function PlantScreen() {
             onPress={() => setPhotoSheet(true)}
             style={styles.photoButton}
             accessibilityRole="button"
-            accessibilityLabel="Cambiar foto"
+            accessibilityLabel={tr('Cambiar foto', 'Change photo')}
           >
             {busy === 'photo' ? (
               <ActivityIndicator color={colors.vellum} />
             ) : (
               <AppText variant="label" color={colors.vellum}>
-                📷 {ownPhoto ? 'Cambiar foto' : 'Poner mi foto'}
+                📷 {ownPhoto ? tr('Cambiar foto', 'Change photo') : tr('Poner mi foto', 'Use my photo')}
               </AppText>
             )}
           </Pressable>
@@ -175,7 +176,7 @@ export default function PlantScreen() {
             setRenaming(true);
           }}
           style={styles.editButton}
-          accessibilityLabel="Cambiar nombre"
+          accessibilityLabel={tr('Cambiar nombre', 'Rename')}
           hitSlop={8}
         >
           <PencilIcon color={colors.gold} />
@@ -186,20 +187,16 @@ export default function PlantScreen() {
       {welcome ? (
         <Card style={styles.welcome}>
           <AppText variant="heading" color={colors.mossDeep}>
-            ¡{plant.name} ya está en tu jardín!
-          </AppText>
+            {tr('¡', '')}{plant.name} {tr(' ya está en tu jardín!', ' is now in your garden!')}</AppText>
           <AppText>
-            Riégala cada {detail.care.water.everyDays} días con unos {detail.care.water.amountMl} ml. Abajo tienes su
-            plan completo y el calendario.
-          </AppText>
+            {tr('Riégala cada ', 'Water it every ')}{detail.care.water.everyDays} {tr(' días con unos ', ' days with about ')}{detail.care.water.amountMl} {tr(' ml. Abajo tienes su plan completo y el calendario.', ' ml. Below you have its full plan and the calendar.')}</AppText>
         </Card>
       ) : null}
 
       {offline ? (
-        <Banner tone="warning" title="Sin conexión">
+        <Banner tone="warning" title={tr('Sin conexión', 'Offline')}>
           <AppText variant="small" color={colors.berry}>
-            Datos guardados. Los cambios se enviarán al volver la red.
-          </AppText>
+            {tr('Datos guardados. Los cambios se enviarán al volver la red.', 'Data saved. Changes will be sent when you\'re back online.')}</AppText>
         </Banner>
       ) : null}
 
@@ -231,7 +228,7 @@ export default function PlantScreen() {
         )
       ) : null}
 
-      <Button label="Quitar del jardín" variant="danger" onPress={confirmRemove} />
+      <Button label={tr('Quitar del jardín', 'Remove from garden')} variant="danger" onPress={confirmRemove} />
 
       <SnoozeSheet
         plantName={snoozing ? plant.name : null}
@@ -244,14 +241,14 @@ export default function PlantScreen() {
 
       <ActionSheet
         visible={photoSheet}
-        title={`Foto de ${plant.name}`}
-        message="Haz una foto de tu planta para reconocerla de un vistazo en tu jardín."
+        title={tr(`Foto de ${plant.name}`, `Photo of ${plant.name}`)}
+        message={tr('Haz una foto de tu planta para reconocerla de un vistazo en tu jardín.', 'Take a photo of your plant to recognise it at a glance in your garden.')}
         onClose={() => setPhotoSheet(false)}
         actions={[
-          { label: '📷 Hacer una foto', onPress: () => void changePhoto('camera') },
-          { label: '🖼 Elegir de la galería', onPress: () => void changePhoto('library') },
+          { label: tr('📷 Hacer una foto', '📷 Take a photo'), onPress: () => void changePhoto('camera') },
+          { label: tr('🖼 Elegir de la galería', '🖼 Choose from gallery'), onPress: () => void changePhoto('library') },
           ...(ownPhoto
-            ? [{ label: 'Volver a la foto de la especie', destructive: true, onPress: () => void run('photo', () => removePlantPhoto(id)) }]
+            ? [{ label: tr('Volver a la foto de la especie', 'Go back to the species photo'), destructive: true, onPress: () => void run('photo', () => removePlantPhoto(id)) }]
             : []),
         ]}
       />
@@ -260,25 +257,23 @@ export default function PlantScreen() {
         <View style={styles.modalBackdrop}>
           <Card style={styles.modal}>
             <AppText variant="heading" color={colors.mossDeep}>
-              Nombre de tu planta
-            </AppText>
+              {tr('Nombre de tu planta', 'Your plant\'s name')}</AppText>
             <TextField
-              label="Nombre propio"
+              label={tr('Nombre propio', 'Custom name')}
               value={newName}
               onChangeText={setNewName}
               maxLength={40}
               placeholder={common ?? scientific}
             />
             <AppText variant="small" color={colors.barkSoft}>
-              Déjalo vacío para usar el nombre de la especie.
-            </AppText>
+              {tr('Déjalo vacío para usar el nombre de la especie.', 'Leave it empty to use the species name.')}</AppText>
             <View style={styles.modalActions}>
               <View style={styles.flex}>
-                <Button label="Cancelar" variant="ghost" onPress={() => setRenaming(false)} />
+                <Button label={tr('Cancelar', 'Cancel')} variant="ghost" onPress={() => setRenaming(false)} />
               </View>
               <View style={styles.flex}>
                 <Button
-                  label="Guardar"
+                  label={tr('Guardar', 'Save')}
                   onPress={() => {
                     setRenaming(false);
                     void onUpdate({ nickname: newName.trim() || null });

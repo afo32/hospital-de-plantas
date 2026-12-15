@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import type { BillingStatus } from '@hdp/shared';
 import { Stack } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -19,12 +20,12 @@ import {
   storeAvailable,
   type StoreOptions,
 } from '@/lib/billing';
+import { months } from '@/lib/dates';
 import { colors, radius, space } from '@/theme/tokens';
 
-const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const longDate = (iso: string) => {
   const d = new Date(iso);
-  return `${d.getDate()} de ${MONTHS[d.getMonth()]} de ${d.getFullYear()}`;
+  return tr(`${d.getDate()} de ${months()[d.getMonth()]} de ${d.getFullYear()}`, `${d.getDate()} ${months()[d.getMonth()]} ${d.getFullYear()}`);
 };
 
 /** Hospital de Plantas+: suscripción y paquetes de revisiones de salud. */
@@ -40,12 +41,12 @@ export default function PremiumScreen() {
     try {
       setStatus(await getBillingStatus());
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo cargar.');
+      setError(err instanceof Error ? err.message : tr('No se pudo cargar.', 'Couldn\'t load.'));
     }
     try {
       setStore(await loadStoreOptions());
     } catch {
-      setError('No se pudieron cargar los precios de Google Play. Revisa tu conexión.');
+      setError(tr('No se pudieron cargar los precios de Google Play. Revisa tu conexión.', 'Couldn\'t load Google Play prices. Check your connection.'));
     }
   }, []);
 
@@ -59,10 +60,10 @@ export default function PremiumScreen() {
       const s = await action();
       if (s) {
         setStatus(s);
-        if (done) Alert.alert('¡Gracias! 🌿', done(s));
+        if (done) Alert.alert(tr('¡Gracias! 🌿', 'Thank you! 🌿'), done(s));
       }
     } catch (err) {
-      Alert.alert('No se pudo completar', err instanceof Error ? err.message : 'Inténtalo de nuevo.');
+      Alert.alert(tr('No se pudo completar', 'Couldn\'t complete'), err instanceof Error ? err.message : tr('Inténtalo de nuevo.', 'Try again.'));
     } finally {
       setBusy(null);
     }
@@ -89,53 +90,45 @@ export default function PremiumScreen() {
           Hospital de Plantas+
         </AppText>
         <AppText color={colors.barkSoft} center>
-          Revisa la salud de tus plantas siempre que lo necesites. Todo lo demás de la app sigue siendo gratis.
-        </AppText>
+          {tr('Revisa la salud de tus plantas siempre que lo necesites. Todo lo demás de la app sigue siendo gratis.', 'Check your plants\' health whenever you need. Everything else in the app stays free.')}</AppText>
       </View>
 
       {error ? <Banner tone="warning" title={error} /> : null}
       {status && !status.enabled ? (
-        <Banner title="Los pagos aún no están activos">
-          <AppText variant="small">Por ahora las revisiones de salud son gratis (hasta {status.dailyLimit} al día).</AppText>
+        <Banner title={tr('Los pagos aún no están activos', 'Payments aren\'t active yet')}>
+          <AppText variant="small">{tr('Por ahora las revisiones de salud son gratis (hasta ', 'For now health checks are free (up to ')}{status.dailyLimit} {tr(' al día).', ' a day).')}</AppText>
         </Banner>
       ) : null}
-      {!storeAvailable ? <Banner title="Las compras solo están disponibles en la app de Android." /> : null}
+      {!storeAvailable ? <Banner title={tr('Las compras solo están disponibles en la app de Android.', 'Purchases are only available in the Android app.')} /> : null}
 
       {/* Lo que tienes ahora */}
       {status ? (
         <Card style={styles.gap}>
           <AppText variant="label" color={colors.gold}>
-            TU CUENTA
-          </AppText>
+            {tr('TU CUENTA', 'YOUR ACCOUNT')}</AppText>
           {status.premium && status.premiumGift ? (
             <>
               <AppText variant="bodyStrong" color={colors.mossDeep}>
-                🎁 Tienes Premium de regalo
-              </AppText>
+                {tr('🎁 Tienes Premium de regalo', '🎁 You have Premium as a gift')}</AppText>
               <AppText variant="small" color={colors.barkSoft}>
-                Hasta {status.premiumDailyLimit} revisiones de salud al día, sin pagar nada.
-              </AppText>
+                {tr('Hasta ', 'Up to ')}{status.premiumDailyLimit} {tr(' revisiones de salud al día, sin pagar nada.', ' health checks a day, at no cost.')}</AppText>
             </>
           ) : status.premium ? (
             <>
               <AppText variant="bodyStrong" color={colors.mossDeep}>
-                ✨ Eres Premium{status.premiumUntil ? ` hasta el ${longDate(status.premiumUntil)}` : ''}
+                {tr('✨ Eres Premium', '✨ You\'re Premium')}{status.premiumUntil ? tr(` hasta el ${longDate(status.premiumUntil)}`, ` until ${longDate(status.premiumUntil)}`) : ''}
               </AppText>
               <AppText variant="small" color={colors.barkSoft}>
-                Hasta {status.premiumDailyLimit} revisiones de salud al día. Se renueva sola salvo que la canceles.
-              </AppText>
-              <Button label="Gestionar suscripción en Google Play" variant="outline" onPress={openManageSubscriptions} />
+                {tr('Hasta ', 'Up to ')}{status.premiumDailyLimit} {tr(' revisiones de salud al día. Se renueva sola salvo que la canceles.', ' health checks a day. It renews automatically unless you cancel it.')}</AppText>
+              <Button label={tr('Gestionar suscripción en Google Play', 'Manage subscription in Google Play')} variant="outline" onPress={openManageSubscriptions} />
             </>
           ) : (
             <AppText>
-              Te quedan <AppText variant="bodyStrong">{status.freeLeft}</AppText> de {status.freePerMonth} revisiones
-              gratis este mes.
-            </AppText>
+              {tr('Te quedan ', 'You have ')}<AppText variant="bodyStrong">{status.freeLeft}</AppText> de {status.freePerMonth} {tr(' revisiones gratis este mes.', ' free checks left this month.')}</AppText>
           )}
           {status.credits > 0 ? (
             <AppText>
-              Tienes <AppText variant="bodyStrong">{status.credits}</AppText> revisiones compradas
-              {status.premium ? ' (se guardan para cuando no tengas Premium).' : '.'}
+              {tr('Tienes ', 'You have ')}<AppText variant="bodyStrong">{status.credits}</AppText> {tr(' revisiones compradas', ' bought checks')}{status.premium ? tr(' (se guardan para cuando no tengas Premium).', ' (kept for when you don\'t have Premium).') : '.'}
             </AppText>
           ) : null}
         </Card>
@@ -145,12 +138,11 @@ export default function PremiumScreen() {
       {!status?.premium ? (
         <Card style={styles.gap}>
           <AppText variant="title" color={colors.mossDeep}>
-            Hazte Premium
-          </AppText>
+            {tr('Hazte Premium', 'Go Premium')}</AppText>
           {[
-            `Hasta ${status?.premiumDailyLimit ?? 5} revisiones de salud al día, sin contar las del mes`,
-            'Diagnóstico con preguntas y plan de tratamiento paso a paso',
-            'Ayudas a que la app siga creciendo 🌱',
+            tr(`Hasta ${status?.premiumDailyLimit ?? 5} revisiones de salud al día, sin contar las del mes`, `Up to ${status?.premiumDailyLimit ?? 5} health checks a day, on top of the monthly ones`),
+            tr('Diagnóstico con preguntas y plan de tratamiento paso a paso', 'Diagnosis with questions and a step-by-step treatment plan'),
+            tr('Ayudas a que la app siga creciendo 🌱', 'You help the app keep growing 🌱'),
           ].map((t) => (
             <View key={t} style={styles.benefit}>
               <CheckIcon color={colors.moss} size={16} />
@@ -162,83 +154,76 @@ export default function PremiumScreen() {
             <PlanOption
               selected={plan === 'annual'}
               onPress={() => setPlan('annual')}
-              title="Anual"
-              price={`${store.annual.product.priceString} al año`}
-              hint={store.annual.product.pricePerMonthString ? `Sale a ${store.annual.product.pricePerMonthString} al mes` : null}
-              badge={saving ? `Ahorra ${saving} %` : null}
+              title={tr('Anual', 'Yearly')}
+              price={tr(`${store.annual.product.priceString} al año`, `${store.annual.product.priceString} a year`)}
+              hint={store.annual.product.pricePerMonthString ? tr(`Sale a ${store.annual.product.pricePerMonthString} al mes`, `Works out at ${store.annual.product.pricePerMonthString} a month`) : null}
+              badge={saving ? tr(`Ahorra ${saving} %`, `Save ${saving}%`) : null}
             />
           ) : null}
           {store?.monthly ? (
             <PlanOption
               selected={plan === 'monthly'}
               onPress={() => setPlan('monthly')}
-              title="Mensual"
-              price={`${store.monthly.product.priceString} al mes`}
-              hint="Cancela cuando quieras"
+              title={tr('Mensual', 'Monthly')}
+              price={tr(`${store.monthly.product.priceString} al mes`, `${store.monthly.product.priceString} a month`)}
+              hint={tr('Cancela cuando quieras', 'Cancel anytime')}
               badge={null}
             />
           ) : null}
           {canBuy && store && !store.annual && !store.monthly ? (
             <AppText variant="small" color={colors.barkSoft}>
-              Los planes aún no están disponibles en tu país.
-            </AppText>
+              {tr('Los planes aún no están disponibles en tu país.', 'Plans aren\'t available in your country yet.')}</AppText>
           ) : null}
 
           <Button
-            label="Suscribirme"
+            label={tr('Suscribirme', 'Subscribe')}
             disabled={!canBuy || !chosen}
             loading={busy === 'sub'}
             onPress={() =>
               chosen &&
-              void run('sub', () => buy(chosen), () => 'Ya eres Premium. Puedes revisar la salud de tus plantas cuando quieras.')
+              void run('sub', () => buy(chosen), () => tr('Ya eres Premium. Puedes revisar la salud de tus plantas cuando quieras.', 'You\'re Premium now. You can check your plants\' health whenever you like.'))
             }
           />
           <AppText variant="small" color={colors.barkSoft} center>
-            La suscripción se renueva sola al final de cada periodo y la cobra Google Play. Puedes cancelarla cuando
-            quieras desde Google Play → Pagos y suscripciones.
-          </AppText>
+            {tr('La suscripción se renueva sola al final de cada periodo y la cobra Google Play. Puedes cancelarla cuando quieras desde Google Play → Pagos y suscripciones.', 'The subscription renews automatically at the end of each period and is charged by Google Play. You can cancel anytime in Google Play → Payments & subscriptions.')}</AppText>
         </Card>
       ) : null}
 
       {/* Paquetes */}
       <Card style={styles.gap}>
         <AppText variant="title" color={colors.mossDeep}>
-          ¿Solo de vez en cuando?
-        </AppText>
+          {tr('¿Solo de vez en cuando?', 'Just now and then?')}</AppText>
         <AppText color={colors.barkSoft}>
-          Compra revisiones sueltas, sin suscripción. No caducan y se usan cuando se acaban las gratis del mes.
-        </AppText>
+          {tr('Compra revisiones sueltas, sin suscripción. No caducan y se usan cuando se acaban las gratis del mes.', 'Buy single checks, no subscription. They never expire and are used once the monthly free ones run out.')}</AppText>
         {(store?.packs ?? []).map((p) => (
           <View key={p.identifier} style={styles.pack}>
             <View style={styles.flex}>
               <AppText variant="bodyStrong">{cleanTitle(p.product.title)}</AppText>
               <AppText variant="small" color={colors.barkSoft}>
-                {p.product.priceString} · pago único
-              </AppText>
+                {p.product.priceString} {tr(' · pago único', ' · one-off payment')}</AppText>
             </View>
             <Button
-              label="Comprar"
+              label={tr('Comprar', 'Buy')}
               variant="outline"
               disabled={!canBuy}
               loading={busy === p.identifier}
               onPress={() =>
-                void run(p.identifier, () => buy(p), (s) => `Listo: ahora tienes ${s.credits} revisiones compradas.`)
+                void run(p.identifier, () => buy(p), (s) => tr(`Listo: ahora tienes ${s.credits} revisiones compradas.`, `Done: you now have ${s.credits} bought checks.`))
               }
             />
           </View>
         ))}
         {storeAvailable && store && !store.packs.length ? (
           <AppText variant="small" color={colors.barkSoft}>
-            Los paquetes aún no están disponibles.
-          </AppText>
+            {tr('Los paquetes aún no están disponibles.', 'Packs aren\'t available yet.')}</AppText>
         ) : null}
       </Card>
 
       <Button
-        label="Restaurar compras"
+        label={tr('Restaurar compras', 'Restore purchases')}
         variant="ghost"
         loading={busy === 'restore'}
-        onPress={() => void run('restore', restore, () => 'Hemos revisado tus compras de Google Play.')}
+        onPress={() => void run('restore', restore, () => tr('Hemos revisado tus compras de Google Play.', 'We\'ve checked your Google Play purchases.'))}
       />
     </ScrollView>
   );

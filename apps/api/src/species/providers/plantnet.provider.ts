@@ -1,3 +1,4 @@
+import { currentLang } from '@hdp/shared';
 import { BadGatewayException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import type { PhotoOrgan } from '@hdp/shared';
 import { USER_AGENT } from '../../common/http.js';
@@ -51,7 +52,7 @@ export class PlantNetProvider {
 
     const params = new URLSearchParams({
       'api-key': env.PLANTNET_API_KEY,
-      lang: 'es',
+      lang: currentLang(),
       'nb-results': '5',
       'include-related-images': 'true',
     });

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { m, tr } from './i18n.js';
 import { PLANT_CATEGORIES, valuesOf } from './catalog.js';
 
 /* ---------- Resultados de búsqueda e identificación ---------- */
@@ -29,11 +30,11 @@ export type SpeciesSearchResponse = z.infer<typeof speciesSearchResponseSchema>;
 
 /** Órganos que acepta Pl@ntNet para cada foto. */
 export const PHOTO_ORGANS = [
-  { value: 'auto', label: 'Planta entera' },
-  { value: 'leaf', label: 'Hoja' },
-  { value: 'flower', label: 'Flor' },
-  { value: 'fruit', label: 'Fruto' },
-  { value: 'bark', label: 'Tallo / corteza' },
+  { value: 'auto', label: 'Planta entera', en: 'Whole plant' },
+  { value: 'leaf', label: 'Hoja', en: 'Leaf' },
+  { value: 'flower', label: 'Flor', en: 'Flower' },
+  { value: 'fruit', label: 'Fruto', en: 'Fruit' },
+  { value: 'bark', label: 'Tallo / corteza', en: 'Stem / bark' },
 ] as const;
 export type PhotoOrgan = (typeof PHOTO_ORGANS)[number]['value'];
 
@@ -42,12 +43,12 @@ export const identifyRequestSchema = z.object({
   photos: z
     .array(
       z.object({
-        base64: z.string().min(100, 'Foto vacía').max(14_000_000, 'Foto demasiado grande'),
+        base64: z.string().min(100, m('Foto vacía', 'Empty photo')).max(14_000_000, m('Foto demasiado grande', 'Photo too large')),
         organ: z.enum(['auto', 'leaf', 'flower', 'fruit', 'bark']),
       }),
     )
-    .min(1, 'Añade al menos una foto de la planta.')
-    .max(5, 'Como máximo 5 fotos.'),
+    .min(1, m('Añade al menos una foto de la planta.', 'Add at least one photo of the plant.'))
+    .max(5, m('Como máximo 5 fotos.', 'Up to 5 photos.')),
 });
 export type IdentifyRequest = z.infer<typeof identifyRequestSchema>;
 
@@ -77,24 +78,24 @@ export type ResolveSpeciesInput = z.infer<typeof resolveSpeciesSchema>;
 /* ---------- Ficha Info (generada con IA) ---------- */
 
 export const DIFFICULTY_LEVELS = [
-  { value: 'easy', label: 'Fácil' },
-  { value: 'medium', label: 'Media' },
-  { value: 'hard', label: 'Difícil' },
+  { value: 'easy', label: 'Fácil', en: 'Easy' },
+  { value: 'medium', label: 'Media', en: 'Medium' },
+  { value: 'hard', label: 'Difícil', en: 'Hard' },
 ] as const;
 
 export const TOXICITY_LEVELS = [
-  { value: 'none', label: 'No tóxica' },
-  { value: 'mild', label: 'Levemente tóxica' },
-  { value: 'toxic', label: 'Tóxica' },
-  { value: 'severe', label: 'Muy tóxica' },
-  { value: 'unknown', label: 'Sin datos fiables' },
+  { value: 'none', label: 'No tóxica', en: 'Non-toxic' },
+  { value: 'mild', label: 'Levemente tóxica', en: 'Mildly toxic' },
+  { value: 'toxic', label: 'Tóxica', en: 'Toxic' },
+  { value: 'severe', label: 'Muy tóxica', en: 'Highly toxic' },
+  { value: 'unknown', label: 'Sin datos fiables', en: 'No reliable data' },
 ] as const;
 
 export const WATER_STYLES = [
-  { value: 'keep_moist', label: 'Mantener húmedo' },
-  { value: 'dry_top_2cm', label: 'Dejar secar los 2 cm de arriba' },
-  { value: 'dry_top_half', label: 'Dejar secar la mitad del sustrato' },
-  { value: 'dry_fully', label: 'Dejar secar del todo' },
+  { value: 'keep_moist', label: 'Mantener húmedo', en: 'Keep moist' },
+  { value: 'dry_top_2cm', label: 'Dejar secar los 2 cm de arriba', en: 'Let the top 2 cm dry out' },
+  { value: 'dry_top_half', label: 'Dejar secar la mitad del sustrato', en: 'Let half the soil dry out' },
+  { value: 'dry_fully', label: 'Dejar secar del todo', en: 'Let it dry out completely' },
 ] as const;
 
 const section = z.object({
@@ -183,21 +184,96 @@ export type SpeciesCare = SpeciesProfile['care'];
 
 /** Títulos de las secciones desplegables, en el orden en que se muestran. */
 export const PROFILE_SECTIONS: readonly { key: keyof SpeciesProfile['sections']; title: string }[] = [
-  { key: 'description', title: 'Descripción general' },
-  { key: 'howToGrow', title: 'Cómo cultivar' },
-  { key: 'containerGardening', title: 'Jardinería en macetas' },
-  { key: 'fromSeed', title: 'Cultivar desde semilla' },
-  { key: 'light', title: 'Luz: interior y exterior' },
-  { key: 'soil', title: 'Suelo' },
-  { key: 'water', title: 'Agua' },
-  { key: 'temperatureHumidity', title: 'Temperatura y humedad' },
-  { key: 'fertilizer', title: 'Fertilizante' },
-  { key: 'propagation', title: 'Propagación' },
-  { key: 'varieties', title: 'Variedades' },
-  { key: 'pestsDiseases', title: 'Plagas y enfermedades' },
-  { key: 'harvest', title: 'Cosecha' },
-  { key: 'pruning', title: 'Poda' },
-  { key: 'herbalism', title: 'Herborismo y usos' },
+  {
+    key: 'description',
+    get title() {
+      return tr('Descripción general', 'Overview');
+    },
+  },
+  {
+    key: 'howToGrow',
+    get title() {
+      return tr('Cómo cultivar', 'How to grow');
+    },
+  },
+  {
+    key: 'containerGardening',
+    get title() {
+      return tr('Jardinería en macetas', 'Container gardening');
+    },
+  },
+  {
+    key: 'fromSeed',
+    get title() {
+      return tr('Cultivar desde semilla', 'Growing from seed');
+    },
+  },
+  {
+    key: 'light',
+    get title() {
+      return tr('Luz: interior y exterior', 'Light: indoors and outdoors');
+    },
+  },
+  {
+    key: 'soil',
+    get title() {
+      return tr('Suelo', 'Soil');
+    },
+  },
+  {
+    key: 'water',
+    get title() {
+      return tr('Agua', 'Water');
+    },
+  },
+  {
+    key: 'temperatureHumidity',
+    get title() {
+      return tr('Temperatura y humedad', 'Temperature and humidity');
+    },
+  },
+  {
+    key: 'fertilizer',
+    get title() {
+      return tr('Fertilizante', 'Fertilizer');
+    },
+  },
+  {
+    key: 'propagation',
+    get title() {
+      return tr('Propagación', 'Propagation');
+    },
+  },
+  {
+    key: 'varieties',
+    get title() {
+      return tr('Variedades', 'Varieties');
+    },
+  },
+  {
+    key: 'pestsDiseases',
+    get title() {
+      return tr('Plagas y enfermedades', 'Pests and diseases');
+    },
+  },
+  {
+    key: 'harvest',
+    get title() {
+      return tr('Cosecha', 'Harvest');
+    },
+  },
+  {
+    key: 'pruning',
+    get title() {
+      return tr('Poda', 'Pruning');
+    },
+  },
+  {
+    key: 'herbalism',
+    get title() {
+      return tr('Herborismo y usos', 'Herbal uses');
+    },
+  },
 ];
 
 export const PROFILE_STATUSES = ['ready', 'generating', 'failed', 'unavailable'] as const;

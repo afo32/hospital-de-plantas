@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
@@ -39,14 +40,14 @@ export class TokensService {
     try {
       return await this.jwt.verifyAsync<AccessPayload>(token);
     } catch {
-      throw new UnauthorizedException('Tu sesión ha caducado');
+      throw new UnauthorizedException(tr('Tu sesión ha caducado', 'Your session has expired'));
     }
   }
 
   /** Comprueba un refresh token, lo invalida y devuelve el id del usuario. */
   async consumeRefresh(raw: string): Promise<string> {
     const [id, secret] = raw.split('.');
-    const invalid = new UnauthorizedException('La sesión ya no es válida. Vuelve a entrar.');
+    const invalid = new UnauthorizedException(tr('La sesión ya no es válida. Vuelve a entrar.', 'Your session is no longer valid. Sign in again.'));
     if (!id || !secret || !/^[0-9a-f-]{36}$/i.test(id)) throw invalid;
 
     const record = await this.prisma.refreshToken.findUnique({ where: { id } });

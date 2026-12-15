@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { m, tr } from './i18n.js';
 import {
   CARE_EVENT_TYPES,
   LAST_REPOT_OPTIONS,
@@ -16,15 +17,15 @@ import {
 /* ---------- Autenticación (fase 2) ---------- */
 
 export const registerSchema = z.object({
-  email: z.email('Email no válido').toLowerCase(),
-  password: z.string().min(8, 'La contraseña necesita al menos 8 caracteres').max(128),
-  name: z.string().trim().min(1, 'Dinos cómo te llamas').max(60),
+  email: z.email(m('Email no válido', 'Invalid email')).toLowerCase(),
+  password: z.string().min(8, m('La contraseña necesita al menos 8 caracteres', 'Your password needs at least 8 characters')).max(128),
+  name: z.string().trim().min(1, m('Dinos cómo te llamas', 'Tell us your name')).max(60),
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
 
 export const loginSchema = z.object({
-  email: z.email('Email no válido').toLowerCase(),
-  password: z.string().min(1, 'Escribe tu contraseña'),
+  email: z.email(m('Email no válido', 'Invalid email')).toLowerCase(),
+  password: z.string().min(1, m('Escribe tu contraseña', 'Enter your password')),
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
@@ -61,7 +62,7 @@ export const addPlantSchema = z
     justBought: z.boolean().optional(),
   })
   .refine((v) => v.potShape === 'round' || v.potLengthCm !== undefined, {
-    message: 'Para macetas rectangulares indica el largo',
+    error: () => tr('Para macetas rectangulares indica el largo', 'For rectangular pots, enter the length'),
     path: ['potLengthCm'],
   });
 export type AddPlantInput = z.infer<typeof addPlantSchema>;
@@ -80,7 +81,7 @@ export const snoozeSchema = z.object({
     .number()
     .int()
     .refine((d) => (SNOOZE_DAYS as readonly number[]).includes(d), {
-      message: `Solo se puede posponer ${SNOOZE_DAYS.join(', ')} días`,
+      error: () => tr(`Solo se puede posponer ${SNOOZE_DAYS.join(', ')} días`, `You can only snooze ${SNOOZE_DAYS.join(', ')} days`),
     }),
 });
 export type SnoozeInput = z.infer<typeof snoozeSchema>;
@@ -115,6 +116,8 @@ export const publicUserSchema = z.object({
   defaultGardenId: z.uuid().nullable(),
   /** Administrador (ADMIN_EMAILS del servidor): ve herramientas internas como el estado del servidor */
   isAdmin: z.boolean().default(false),
+  /** Idioma guardado en la cuenta */
+  language: z.enum(['es', 'en']).default('es'),
   /** Jardines a los que perteneces */
   gardens: z
     .array(
@@ -155,9 +158,11 @@ export const updateMeSchema = z
     lon: z.number().min(-180).max(180).nullable().optional(),
     city: z.string().trim().max(80).nullable().optional(),
     timezone: z.string().max(60).optional(),
+    /** Idioma de la app: textos del servidor, avisos y contenido de la IA */
+    language: z.enum(['es', 'en']).optional(),
   })
   .refine((v) => (v.lat === undefined) === (v.lon === undefined), {
-    message: 'Envía latitud y longitud juntas',
+    error: () => tr('Envía latitud y longitud juntas', 'Send latitude and longitude together'),
     path: ['lat'],
   });
 export type UpdateMeInput = z.infer<typeof updateMeSchema>;

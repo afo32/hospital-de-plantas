@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import type { ArrivalTask, PlantDetail } from '@hdp/shared';
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
@@ -30,15 +31,15 @@ export function ArrivalCard({ detail, busy, onRun }: Props) {
     if (!recent || offerHidden) return null;
     return (
       <Card style={styles.offer}>
-        <AppText color={colors.mossDeep}>¿La acabas de comprar? Te decimos qué hacer en su primer mes.</AppText>
+        <AppText color={colors.mossDeep}>{tr('¿La acabas de comprar? Te decimos qué hacer en su primer mes.', 'Just bought it? We\'ll tell you what to do in its first month.')}</AppText>
         <Button
-          label="Sí, ver qué hacer"
+          label={tr('Sí, ver qué hacer', 'Yes, show me')}
           variant="outline"
           loading={busy === 'arrival'}
           onPress={() => onRun('arrival', () => startArrival(plant.id))}
         />
         <Button
-          label="No, ya la tenía"
+          label={tr('No, ya la tenía', 'No, I already had it')}
           variant="ghost"
           onPress={() => {
             setOfferHidden(true);
@@ -57,9 +58,9 @@ export function ArrivalCard({ detail, busy, onRun }: Props) {
 
   const toggle = (t: ArrivalTask) => onRun(`arrival:${t.id}`, () => toggleArrivalTask(plant.id, t.id, !t.done));
   const close = () =>
-    Alert.alert('¿Ya está adaptada?', 'Se cierra el plan del primer mes y vuelve el calendario normal de abono y trasplante.', [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Sí, cerrar', onPress: () => onRun('arrival', () => endArrival(plant.id)) },
+    Alert.alert(tr('¿Ya está adaptada?', 'Has it settled in?'), tr('Se cierra el plan del primer mes y vuelve el calendario normal de abono y trasplante.', 'This closes the first-month plan and the normal feeding and repotting schedule comes back.'), [
+      { text: tr('Cancelar', 'Cancel'), style: 'cancel' },
+      { text: tr('Sí, cerrar', 'Yes, close it'), onPress: () => onRun('arrival', () => endArrival(plant.id)) },
     ]);
 
   const row = (t: ArrivalTask, showWhen: boolean) => {
@@ -91,8 +92,7 @@ export function ArrivalCard({ detail, busy, onRun }: Props) {
             </AppText>
           ) : showWhen ? (
             <AppText variant="small" color={colors.barkSoft}>
-              Toca para ver qué hacer
-            </AppText>
+              {tr('Toca para ver qué hacer', 'Tap to see what to do')}</AppText>
           ) : null}
         </Pressable>
       </View>
@@ -104,9 +104,9 @@ export function ArrivalCard({ detail, busy, onRun }: Props) {
       <View style={styles.head}>
         <SeedIcon color={colors.moss} size={24} />
         <View style={styles.flex}>
-          <AppText variant="title">Recién llegada</AppText>
+          <AppText variant="title">{tr('Recién llegada', 'Just arrived')}</AppText>
           <AppText variant="small" color={colors.barkSoft}>
-            Día {Math.min(arrival.dayNumber + 1, ARRIVAL_DAYS)} de {ARRIVAL_DAYS} · llegó el {shortDate(arrival.startDay)}
+            {tr('Día ', 'Day ')}{Math.min(arrival.dayNumber + 1, ARRIVAL_DAYS)} de {ARRIVAL_DAYS} {tr(' · llegó el ', ' · arrived ')}{shortDate(arrival.startDay)}
           </AppText>
         </View>
       </View>
@@ -127,21 +127,20 @@ export function ArrivalCard({ detail, busy, onRun }: Props) {
       {upcoming.length ? (
         <View style={styles.block}>
           <AppText variant="label" color={colors.gold}>
-            PRÓXIMAMENTE
-          </AppText>
+            {tr('PRÓXIMAMENTE', 'COMING UP')}</AppText>
           {upcoming.map((t) => row(t, true))}
         </View>
       ) : null}
 
       {finished ? (
-        <AppText color={colors.mossDeep}>¡Has hecho todo! Ya debería estar adaptada a su nueva casa.</AppText>
+        <AppText color={colors.mossDeep}>{tr('¡Has hecho todo! Ya debería estar adaptada a su nueva casa.', 'You\'ve done it all! It should have settled into its new home.')}</AppText>
       ) : null}
 
       {done.length ? (
         <View style={styles.block}>
           <Pressable onPress={() => setShowDone(!showDone)}>
             <AppText variant="small" color={colors.moss} style={styles.bold}>
-              {showDone ? 'Ocultar' : 'Ver'} hechas ({done.length})
+              {showDone ? tr('Ocultar', 'Hide') : tr('Ver', 'Show')} {tr(' hechas (', ' done (')}{done.length})
             </AppText>
           </Pressable>
           {showDone ? done.map((t) => row(t, false)) : null}
@@ -149,7 +148,7 @@ export function ArrivalCard({ detail, busy, onRun }: Props) {
       ) : null}
 
       <Button
-        label="Ya está adaptada"
+        label={tr('Ya está adaptada', 'It has settled in')}
         variant={finished ? 'primary' : 'ghost'}
         loading={busy === 'arrival'}
         onPress={close}

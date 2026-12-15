@@ -1,3 +1,4 @@
+import { m } from '@hdp/shared';
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
@@ -18,7 +19,7 @@ import { CurrentUserId } from '../auth/current-user.decorator.js';
 import { GardenService } from '../garden/garden.service.js';
 import { SharingService } from './sharing.service.js';
 
-const uuid = z.uuid('Id no válido');
+const uuid = z.uuid(m('Id no válido', 'Invalid id'));
 const code = z.string().trim().min(4).max(20);
 
 @ApiTags('jardines compartidos')

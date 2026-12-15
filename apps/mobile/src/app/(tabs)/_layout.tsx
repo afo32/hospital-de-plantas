@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { Tabs } from 'expo-router/js-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RoundDoorIcon, SearchLeafIcon, SeedIcon, SproutIcon } from '@/components/icons';
@@ -25,19 +26,19 @@ export default function TabsLayout() {
     >
       <Tabs.Screen
         name="index"
-        options={{ title: 'Mi jardín', tabBarIcon: ({ color }) => <SproutIcon color={color} /> }}
+        options={{ title: tr('Mi jardín', 'My garden'), tabBarIcon: ({ color }) => <SproutIcon color={color} /> }}
       />
       <Tabs.Screen
         name="crianza"
-        options={{ title: 'Crianza', tabBarIcon: ({ color }) => <SeedIcon color={color} /> }}
+        options={{ title: tr('Crianza', 'Propagation'), tabBarIcon: ({ color }) => <SeedIcon color={color} /> }}
       />
       <Tabs.Screen
         name="search"
-        options={{ title: 'Buscar', tabBarIcon: ({ color }) => <SearchLeafIcon color={color} /> }}
+        options={{ title: tr('Buscar', 'Search'), tabBarIcon: ({ color }) => <SearchLeafIcon color={color} /> }}
       />
       <Tabs.Screen
         name="profile"
-        options={{ title: 'Perfil', tabBarIcon: ({ color }) => <RoundDoorIcon color={color} /> }}
+        options={{ title: tr('Perfil', 'Profile'), tabBarIcon: ({ color }) => <RoundDoorIcon color={color} /> }}
       />
     </Tabs>
   );

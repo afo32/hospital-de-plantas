@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module.js';
+import { langMiddleware } from './common/lang.js';
 import { createValidationPipe } from './common/validation.js';
 import { env } from './config/env.js';
 
@@ -10,6 +11,8 @@ async function bootstrap() {
   // Hasta 5 fotos en base64 por petición (identificación y, más adelante, salud)
   app.useBodyParser('json', { limit: '25mb' });
 
+  // Idioma de cada petición (cabecera X-Lang de la app).
+  app.use(langMiddleware);
   app.setGlobalPrefix('v1');
   app.enableCors();
   app.enableShutdownHooks();

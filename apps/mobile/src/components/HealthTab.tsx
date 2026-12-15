@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import type { Diagnosis } from '@hdp/shared';
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
@@ -28,7 +29,7 @@ export function HealthTab({ plantId, plantName, today }: Props) {
       setOffline(res.offline);
       setError('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo cargar su historial de salud');
+      setError(err instanceof Error ? err.message : tr('No se pudo cargar su historial de salud', 'Couldn\'t load its health history'));
     }
   }, [plantId]);
 
@@ -47,28 +48,23 @@ export function HealthTab({ plantId, plantName, today }: Props) {
     <View style={styles.wrap}>
       <Card style={styles.intro}>
         <AppText variant="heading" color={colors.mossDeep}>
-          ¿Le pasa algo a {plantName}?
+          {tr('¿Le pasa algo a ', 'Something wrong with ')}{plantName}?
         </AppText>
         <AppText color={colors.barkSoft}>
-          Hazle hasta 3 fotos. La IA las mira, te pregunta por la tierra, el riego y lo que haya cambiado, y te da un
-          tratamiento paso a paso.
-        </AppText>
-        <Button label="Revisar su salud" onPress={start} disabled={offline} />
+          {tr('Hazle hasta 3 fotos. La IA las mira, te pregunta por la tierra, el riego y lo que haya cambiado, y te da un tratamiento paso a paso.', 'Take up to 3 photos. The AI looks at them, asks about the soil, watering and anything that\'s changed, and gives you a step-by-step treatment.')}</AppText>
+        <Button label={tr('Revisar su salud', 'Check its health')} onPress={start} disabled={offline} />
         {offline ? (
           <AppText variant="small" color={colors.berry}>
-            Necesitas conexión para hacer una revisión.
-          </AppText>
+            {tr('Necesitas conexión para hacer una revisión.', 'You need a connection to run a check.')}</AppText>
         ) : null}
       </Card>
 
       {due ? (
-        <Banner tone="info" title={`Toca ver cómo sigue (${relativeDay(due.followUpDay!, today).toLowerCase()})`}>
+        <Banner tone="info" title={tr(`Toca ver cómo sigue (${relativeDay(due.followUpDay!, today).toLowerCase()})`, `Time to see how it's doing (${relativeDay(due.followUpDay!, today).toLowerCase()})`)}>
           <AppText variant="small">
-            Revisa si ha mejorado de "{due.result?.title}". Si ya está bien, márcala como curada; si no, haz una revisión
-            nueva para comparar.
-          </AppText>
+            {tr('Revisa si ha mejorado de "', 'Check whether it has improved from “')}{due.result?.title}{tr('". Si ya está bien, márcala como curada; si no, haz una revisión nueva para comparar.', '”. If it\'s fine now, mark it as cured; if not, run a new check to compare.')}</AppText>
           <Button
-            label="Ver el tratamiento"
+            label={tr('Ver el tratamiento', 'See the treatment')}
             variant="outline"
             onPress={() => router.push({ pathname: '/diagnosis/[id]', params: { id: due.id } })}
           />
@@ -76,10 +72,10 @@ export function HealthTab({ plantId, plantName, today }: Props) {
       ) : null}
 
       {pending ? (
-        <Banner tone="info" title="Tienes una revisión a medias">
-          <AppText variant="small">Responde a las preguntas para ver el diagnóstico.</AppText>
+        <Banner tone="info" title={tr('Tienes una revisión a medias', 'You have an unfinished check')}>
+          <AppText variant="small">{tr('Responde a las preguntas para ver el diagnóstico.', 'Answer the questions to see the diagnosis.')}</AppText>
           <Button
-            label="Continuar"
+            label={tr('Continuar', 'Continue')}
             variant="outline"
             onPress={() => router.push({ pathname: '/diagnosis/[id]', params: { id: pending.id } })}
           />
@@ -91,26 +87,25 @@ export function HealthTab({ plantId, plantName, today }: Props) {
           <AppText color={colors.berry} center>
             {error}
           </AppText>
-          <Button label="Reintentar" variant="outline" onPress={load} />
+          <Button label={tr('Reintentar', 'Retry')} variant="outline" onPress={load} />
         </View>
       ) : !items ? (
         <ActivityIndicator color={colors.moss} />
       ) : items.length ? (
         <>
           <AppText variant="heading" color={colors.mossDeep}>
-            Historial
-          </AppText>
+            {tr('Historial', 'History')}</AppText>
           {items.map((d) => (
             <Card
               key={d.id}
               style={styles.item}
               onPress={() => router.push({ pathname: '/diagnosis/[id]', params: { id: d.id } })}
-              accessibilityLabel={d.result?.title ?? 'Revisión sin terminar'}
+              accessibilityLabel={d.result?.title ?? tr('Revisión sin terminar', 'Unfinished check')}
             >
               {d.photos[0] ? <Image source={imageSource(d.photos[0])} style={styles.thumb} contentFit="cover" /> : null}
               <View style={styles.itemText}>
                 <AppText variant="bodyStrong" color={colors.mossDeep}>
-                  {d.result?.title ?? (d.triage?.isPlant === false ? 'No se veía la planta' : 'Revisión sin terminar')}
+                  {d.result?.title ?? (d.triage?.isPlant === false ? tr('No se veía la planta', 'The plant wasn\'t visible') : tr('Revisión sin terminar', 'Unfinished check'))}
                 </AppText>
                 <AppText variant="small" color={colors.barkSoft}>
                   {dateTimeLabel(d.createdAt)}

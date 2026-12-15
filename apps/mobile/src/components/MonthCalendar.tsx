@@ -1,8 +1,9 @@
+import { tr } from '@hdp/shared';
 import { TASK_LABELS, type CalendarItem, type TaskType } from '@hdp/shared';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { MONTHS, monthGrid, shortDate, WEEKDAYS_SHORT } from '@/lib/dates';
+import { monthGrid, months, shortDate, weekdaysShort } from '@/lib/dates';
 import { getCalendar } from '@/lib/garden';
 import { colors, radius, space } from '@/theme/tokens';
 import { AppText } from './AppText';
@@ -54,19 +55,19 @@ export function MonthCalendar({ plantId, today, version }: Props) {
   return (
     <View style={styles.wrap}>
       <View style={styles.header}>
-        <Pressable onPress={() => move(-1)} hitSlop={10} accessibilityLabel="Mes anterior">
+        <Pressable onPress={() => move(-1)} hitSlop={10} accessibilityLabel={tr('Mes anterior', 'Previous month')}>
           <Chevron dir="left" />
         </Pressable>
         <AppText variant="heading" color={colors.mossDeep}>
-          {MONTHS[ym.m - 1]!.charAt(0).toUpperCase() + MONTHS[ym.m - 1]!.slice(1)} {ym.y}
+          {months()[ym.m - 1]!.charAt(0).toUpperCase() + months()[ym.m - 1]!.slice(1)} {ym.y}
         </AppText>
-        <Pressable onPress={() => move(1)} hitSlop={10} accessibilityLabel="Mes siguiente">
+        <Pressable onPress={() => move(1)} hitSlop={10} accessibilityLabel={tr('Mes siguiente', 'Next month')}>
           <Chevron dir="right" />
         </Pressable>
       </View>
 
       <View style={styles.week}>
-        {WEEKDAYS_SHORT.map((d) => (
+        {weekdaysShort().map((d) => (
           <AppText key={d} variant="label" color={colors.barkSoft} style={styles.weekday}>
             {d}
           </AppText>
@@ -84,7 +85,7 @@ export function MonthCalendar({ plantId, today, version }: Props) {
               key={day}
               onPress={() => setSelected(day)}
               style={[styles.cell, isSel && styles.cellSelected]}
-              accessibilityLabel={`${shortDate(day)}: ${dayItems.length} tareas`}
+              accessibilityLabel={tr(`${shortDate(day)}: ${dayItems.length} tareas`, `${shortDate(day)}: ${dayItems.length} tasks`)}
             >
               <AppText
                 variant="small"
@@ -123,8 +124,7 @@ export function MonthCalendar({ plantId, today, version }: Props) {
           </View>
         ))}
         <AppText variant="small" color={colors.barkSoft}>
-          · relleno: hecho · borde: previsto
-        </AppText>
+          {tr('· relleno: hecho · borde: previsto', '· filled: done · outline: planned')}</AppText>
       </View>
 
       <View style={styles.dayList}>
@@ -133,8 +133,7 @@ export function MonthCalendar({ plantId, today, version }: Props) {
         </AppText>
         {selectedItems.length === 0 ? (
           <AppText variant="small" color={colors.barkSoft}>
-            Nada este día.
-          </AppText>
+            {tr('Nada este día.', 'Nothing on this day.')}</AppText>
         ) : (
           selectedItems.map((it) => (
             <View key={`${it.type}${it.status}`} style={styles.dayItem}>

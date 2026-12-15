@@ -1,4 +1,5 @@
 import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { currentLang, tr } from '@hdp/shared';
 import type { AuthResponse, LoginInput, RegisterInput } from '@hdp/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { UsersService } from '../users/users.service.js';
@@ -17,7 +18,7 @@ export class AuthService {
 
   async register(input: RegisterInput): Promise<AuthResponse> {
     const exists = await this.prisma.user.findUnique({ where: { email: input.email }, select: { id: true } });
-    if (exists) throw new ConflictException('Ya hay una cuenta con ese email. Prueba a iniciar sesión.');
+    if (exists) throw new ConflictException(tr('Ya hay una cuenta con ese email. Prueba a iniciar sesión.', 'There is already an account with that email. Try signing in.'));
 
     const passwordHash = await hashPassword(input.password);
     const user = await this.createUserWithGarden({ email: input.email, name: input.name, passwordHash });
@@ -29,10 +30,10 @@ export class AuthService {
     // Siempre comparamos un hash, exista o no el email, para no dar pistas por el tiempo de respuesta.
     const ok = await verifyPassword(input.password, user?.passwordHash ?? (await getDummyHash()));
     if (user && !user.passwordHash) {
-      throw new UnauthorizedException('Esta cuenta se creó con Google. Usa «Continuar con Google».');
+      throw new UnauthorizedException(tr('Esta cuenta se creó con Google. Usa «Continuar con Google».', 'This account was created with Google. Use “Continue with Google”.'));
     }
     if (!user || !ok) {
-      throw new UnauthorizedException('Email o contraseña incorrectos');
+      throw new UnauthorizedException(tr('Email o contraseña incorrectos', 'Wrong email or password'));
     }
     return this.buildResponse(user);
   }
@@ -75,7 +76,7 @@ export class AuthService {
   async refresh(refreshToken: string): Promise<AuthResponse> {
     const userId = await this.tokens.consumeRefresh(refreshToken);
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user) throw new UnauthorizedException('La sesión ya no es válida. Vuelve a entrar.');
+    if (!user) throw new UnauthorizedException(tr('La sesión ya no es válida. Vuelve a entrar.', 'Your session is no longer valid. Sign in again.'));
     return this.buildResponse(user);
   }
 
@@ -96,11 +97,13 @@ export class AuthService {
           email: data.email,
           name: data.name,
           passwordHash: data.passwordHash,
+          // El idioma con el que se registra (cabecera X-Lang de la app).
+          language: currentLang(),
           ...(data.google ? { authAccounts: { create: { provider: 'google', providerId: data.google } } } : {}),
         },
       });
       await tx.garden.create({
-        data: { name: 'Mi jardín', members: { create: { userId: created.id, role: 'owner' } } },
+        data: { name: tr('Mi jardín', 'My garden'), members: { create: { userId: created.id, role: 'owner' } } },
       });
       return created;
     });

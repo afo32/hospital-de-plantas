@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { API_URL } from '@/lib/api';
@@ -12,14 +13,14 @@ export function OfflineScreen({ onRetry, onSignOut }: { onRetry: () => void; onS
     <SafeAreaView style={styles.safe}>
       <View style={styles.content}>
         <EmptyState
-          title="No llegamos al servidor"
-          message="Revisa tu conexión a internet o que el API esté encendido."
+          title={tr('No llegamos al servidor', 'We can\'t reach the server')}
+          message={tr('Revisa tu conexión a internet o que el API esté encendido.', 'Check your internet connection or that the API is running.')}
         />
         <AppText variant="small" color={colors.barkSoft} center>
           {API_URL}
         </AppText>
-        <Button label="Reintentar" onPress={onRetry} />
-        <Button label="Cerrar sesión" variant="ghost" onPress={onSignOut} />
+        <Button label={tr('Reintentar', 'Retry')} onPress={onRetry} />
+        <Button label={tr('Cerrar sesión', 'Sign out')} variant="ghost" onPress={onSignOut} />
       </View>
     </SafeAreaView>
   );

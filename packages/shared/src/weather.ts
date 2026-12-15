@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { tr } from './i18n.js';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
@@ -88,13 +89,13 @@ export type Reminders = z.infer<typeof remindersSchema>;
 
 /** Descripción corta en español de un código WMO de Open-Meteo. */
 export function weatherLabel(code: number): string {
-  if (code === 0) return 'Despejado';
-  if (code <= 2) return 'Poco nuboso';
-  if (code === 3) return 'Nublado';
-  if (code === 45 || code === 48) return 'Niebla';
-  if (code >= 51 && code <= 57) return 'Llovizna';
-  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return 'Lluvia';
-  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'Nieve';
-  if (code >= 95) return 'Tormenta';
-  return 'Variable';
+  if (code === 0) return tr('Despejado', 'Clear');
+  if (code <= 2) return tr('Poco nuboso', 'Partly cloudy');
+  if (code === 3) return tr('Nublado', 'Cloudy');
+  if (code === 45 || code === 48) return tr('Niebla', 'Fog');
+  if (code >= 51 && code <= 57) return tr('Llovizna', 'Drizzle');
+  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return tr('Lluvia', 'Rain');
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return tr('Nieve', 'Snow');
+  if (code >= 95) return tr('Tormenta', 'Thunderstorm');
+  return tr('Variable', 'Changeable');
 }

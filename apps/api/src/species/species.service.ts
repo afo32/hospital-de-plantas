@@ -1,3 +1,6 @@
+import { currentLang, type Lang } from '@hdp/shared';
+import { commonNameOf } from './names.js';
+import { tr } from '@hdp/shared';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import {
   type IdentifyResponse,
@@ -12,7 +15,7 @@ import { env } from '../config/env.js';
 import type { Species } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { UsageService } from '../usage/usage.service.js';
-import { catalogEntryOf, normalize, searchCatalog, SPECIES_CATALOG } from './catalog.data.js';
+import { catalogEntryOf, catalogName, normalize, searchCatalog, SPECIES_CATALOG } from './catalog.data.js';
 import { GbifProvider } from './providers/gbif.provider.js';
 import { type PhotoInput, PlantNetProvider } from './providers/plantnet.provider.js';
 import { ProfileGenerator } from './providers/profile.generator.js';
@@ -62,7 +65,7 @@ export class SpeciesService {
       const storedByName = new Map(stored.map((s) => [normalize(s.scientificName), s]));
       for (const entry of SPECIES_CATALOG[category]) {
         const db = storedByName.get(normalize(entry.scientificName));
-        push(db ? this.toSummary(db) : { ...this.empty(entry.scientificName), commonName: entry.commonName, category });
+        push(db ? this.toSummary(db) : { ...this.empty(entry.scientificName), commonName: catalogName(entry), category });
       }
       for (const s of stored) push(this.toSummary(s));
       return this.withImages(results);
@@ -75,7 +78,7 @@ export class SpeciesService {
     }
     for (const e of searchCatalog(text)) {
       if (!category || e.category === category) {
-        push({ ...this.empty(e.scientificName), commonName: e.commonName, category: e.category });
+        push({ ...this.empty(e.scientificName), commonName: catalogName(e), category: e.category });
       }
     }
     if (results.length < MAX_RESULTS && !category) {
@@ -83,7 +86,7 @@ export class SpeciesService {
         const catalog = catalogEntryOf(g.scientificName);
         push({
           ...this.empty(g.scientificName),
-          commonName: catalog?.commonName ?? g.commonNameEs,
+          commonName: catalog ? catalogName(catalog) : currentLang() === 'en' ? g.commonNameEn : g.commonNameEs,
           family: g.family,
           gbifKey: g.gbifKey,
           category: catalog?.category ?? null,
@@ -100,6 +103,7 @@ export class SpeciesService {
       SELECT * FROM "Species"
       WHERE "scientificName" ILIKE ${pattern}
          OR EXISTS (SELECT 1 FROM unnest("commonNames") AS n WHERE n ILIKE ${pattern})
+         OR EXISTS (SELECT 1 FROM unnest("commonNamesEn") AS n WHERE n ILIKE ${pattern})
       ORDER BY "updatedAt" DESC
       LIMIT ${MAX_RESULTS}`;
   }
@@ -128,7 +132,7 @@ export class SpeciesService {
           ? this.toSummary(stored)
           : {
               ...this.empty(c.scientificName),
-              commonName: catalog?.commonName ?? c.commonName,
+              commonName: catalog ? catalogName(catalog) : c.commonName,
               family: c.family,
               gbifKey: c.gbifKey,
               imageUrl: c.imageUrl,
@@ -148,7 +152,10 @@ export class SpeciesService {
     if (existing) return this.toSummary(existing);
 
     const catalog = catalogEntryOf(input.scientificName);
-    const commonName = catalog?.commonName ?? input.commonName ?? null;
+    // El nombre que llega de la app está en el idioma de la app.
+    const en = currentLang() === 'en';
+    const commonName = catalog?.commonName ?? (en ? null : input.commonName) ?? null;
+    const commonNameEn = catalog?.commonNameEn ?? (en ? input.commonName : null) ?? null;
     const imageUrl = input.imageUrl ?? (await this.wikipedia.imageFor(input.scientificName));
     const created = await this.prisma.species.upsert({
       where: { scientificName: input.scientificName },
@@ -156,6 +163,7 @@ export class SpeciesService {
       create: {
         scientificName: input.scientificName,
         commonNames: commonName ? [commonName] : [],
+        commonNamesEn: commonNameEn ? [commonNameEn] : [],
         family: input.family ?? null,
         category: catalog?.category ?? 'unknown',
         imageUrl,
@@ -169,13 +177,17 @@ export class SpeciesService {
 
   async detail(id: string, retry = false): Promise<SpeciesDetail> {
     const species = await this.prisma.species.findUnique({ where: { id } });
-    if (!species) throw new NotFoundException('Especie no encontrada');
+    if (!species) throw new NotFoundException(tr('Especie no encontrada', 'Species not found'));
 
-    const parsed = speciesProfileSchema.omit({ care: true }).safeParse(species.profileEs);
-    const ready = parsed.success && species.profileVersion >= PROFILE_VERSION;
+    const lang = currentLang();
+    const stored = lang === 'en' ? species.profileEn : species.profileEs;
+    const version = lang === 'en' ? species.profileEnVersion : species.profileVersion;
+    const parsed = speciesProfileSchema.omit({ care: true }).safeParse(stored);
+    const ready = parsed.success && version >= PROFILE_VERSION;
 
+    const names = lang === 'en' ? species.commonNamesEn : species.commonNames;
     const base = {
-      species: { ...this.toSummary(species), id: species.id, commonNames: species.commonNames },
+      species: { ...this.toSummary(species), id: species.id, commonNames: names },
     };
     if (ready) return { ...base, profileStatus: 'ready', profile: parsed.data, message: null };
 
@@ -184,51 +196,66 @@ export class SpeciesService {
         ...base,
         profileStatus: 'unavailable',
         profile: null,
-        message: 'La ficha con IA no está configurada en el servidor (falta ANTHROPIC_API_KEY).',
+        message: tr(
+          'La ficha con IA no está configurada en el servidor (falta ANTHROPIC_API_KEY).',
+          'AI plant profiles are not set up on the server (ANTHROPIC_API_KEY is missing).',
+        ),
       };
     }
 
-    const failure = this.failures.get(id);
-    if (failure && !retry && !this.generating.has(id)) {
+    const key = `${id}:${lang}`;
+    const failure = this.failures.get(key);
+    if (failure && !retry && !this.generating.has(key)) {
       return { ...base, profileStatus: 'failed', profile: null, message: failure };
     }
 
-    this.startGeneration(species);
+    this.startGeneration(species, lang);
     return { ...base, profileStatus: 'generating', profile: null, message: null };
   }
 
   /** Lanza la generación en segundo plano (una sola vez por especie a la vez). */
-  private startGeneration(species: Species): void {
-    if (this.generating.has(species.id)) return;
-    this.failures.delete(species.id);
+  private startGeneration(species: Species, lang: Lang): void {
+    const key = `${species.id}:${lang}`;
+    if (this.generating.has(key)) return;
+    this.failures.delete(key);
 
     const job = (async () => {
       try {
+        const en = lang === 'en';
+        const known = en ? species.commonNamesEn : species.commonNames;
         const profile = await this.generator.generate({
           scientificName: species.scientificName,
           family: species.family,
-          knownCommonNames: species.commonNames,
+          knownCommonNames: known,
+          lang,
         });
         const { care, ...rest } = profile;
-        const commonNames = [...new Set([...species.commonNames, ...profile.commonNames])];
+        const commonNames = [...new Set([...known, ...profile.commonNames])];
+        const category = species.category === 'unknown' ? profile.category : species.category;
         await this.prisma.species.update({
           where: { id: species.id },
-          data: {
-            profileEs: rest,
-            care,
-            commonNames,
-            category: species.category === 'unknown' ? profile.category : species.category,
-            profileVersion: PROFILE_VERSION,
-          },
+          data: en
+            ? {
+                profileEn: rest,
+                profileEnVersion: PROFILE_VERSION,
+                commonNamesEn: commonNames,
+                // Los números de cuidado no dependen del idioma: solo si aún no los había.
+                ...(species.care ? {} : { care }),
+                category,
+              }
+            : { profileEs: rest, profileVersion: PROFILE_VERSION, care, commonNames, category },
         });
       } catch (err) {
-        this.logger.error(`No se pudo generar la ficha de ${species.scientificName}: ${(err as Error).message}`);
-        this.failures.set(species.id, 'No se pudo escribir la ficha. Vuelve a intentarlo en un momento.');
+        this.logger.error(`No se pudo generar la ficha (${lang}) de ${species.scientificName}: ${(err as Error).message}`);
+        this.failures.set(
+          key,
+          tr('No se pudo escribir la ficha. Vuelve a intentarlo en un momento.', "The profile couldn't be written. Try again in a moment."),
+        );
       } finally {
-        this.generating.delete(species.id);
+        this.generating.delete(key);
       }
     })();
-    this.generating.set(species.id, job);
+    this.generating.set(key, job);
   }
 
   /* ---------- Utilidades ---------- */
@@ -242,7 +269,7 @@ export class SpeciesService {
     return {
       id: s.id,
       scientificName: s.scientificName,
-      commonName: s.commonNames[0] ?? null,
+      commonName: commonNameOf(s),
       family: s.family,
       imageUrl: s.imageUrl,
       category: s.category === 'unknown' ? null : (s.category as PlantCategory),

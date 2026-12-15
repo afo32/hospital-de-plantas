@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { DeleteObjectsCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
@@ -28,9 +29,9 @@ export function sniffImage(buf: Buffer): Ext | null {
 export function decodeImage(base64: string): { buf: Buffer; ext: Ext } {
   const clean = base64.slice(base64.indexOf(',') + 1).replace(/\s/g, '');
   const buf = Buffer.from(clean, 'base64');
-  if (buf.length > MAX_BYTES) throw new BadRequestException('La foto es demasiado grande (máximo 6 MB).');
+  if (buf.length > MAX_BYTES) throw new BadRequestException(tr('La foto es demasiado grande (máximo 6 MB).', 'The photo is too large (6 MB maximum).'));
   const ext = sniffImage(buf);
-  if (!ext) throw new BadRequestException('El archivo no es una foto JPEG, PNG o WebP.');
+  if (!ext) throw new BadRequestException(tr('El archivo no es una foto JPEG, PNG o WebP.', 'The file is not a JPEG, PNG or WebP photo.'));
   return { buf, ext };
 }
 
@@ -98,7 +99,7 @@ export class StorageService {
   }
 
   async read(key: string): Promise<{ body: Buffer; contentType: string }> {
-    if (!KEY_RE.test(key)) throw new NotFoundException('Foto no encontrada');
+    if (!KEY_RE.test(key)) throw new NotFoundException(tr('Foto no encontrada', 'Photo not found'));
     const contentType = CONTENT_TYPES[key.split('.').pop() as Ext];
     try {
       if (this.s3) {
@@ -108,7 +109,7 @@ export class StorageService {
       return { body: await readFile(join(this.dir, key)), contentType };
     } catch (err) {
       this.logger.warn(`No se pudo leer ${key}: ${(err as Error).message}`);
-      throw new NotFoundException('Foto no encontrada');
+      throw new NotFoundException(tr('Foto no encontrada', 'Photo not found'));
     }
   }
 

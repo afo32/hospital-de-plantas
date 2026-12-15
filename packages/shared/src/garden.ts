@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { m, tr } from './i18n.js';
 import { REPOT_SIGNS } from './catalog.js';
 import { arrivalPlanSchema } from './arrival.js';
 import { speciesSummarySchema } from './species.js';
@@ -7,16 +8,22 @@ const REPOT_SIGN_VALUES = REPOT_SIGNS.map((s) => s.value) as [string, ...string[
 import { climateSchema } from './weather.js';
 
 /** Fechas de calendario sin hora, en la zona horaria del usuario: "2026-11-15". */
-export const daySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha no válida');
+export const daySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, m('Fecha no válida', 'Invalid date'));
 export type Day = z.infer<typeof daySchema>;
 
 export const TASK_TYPES = ['water', 'fertilize', 'repot'] as const;
 export type TaskType = (typeof TASK_TYPES)[number];
 
 export const TASK_LABELS: Record<TaskType, string> = {
-  water: 'Regar',
-  fertilize: 'Fertilizar',
-  repot: 'Trasplantar',
+  get water() {
+    return tr('Regar', 'Water');
+  },
+  get fertilize() {
+    return tr('Fertilizar', 'Fertilize');
+  },
+  get repot() {
+    return tr('Trasplantar', 'Repot');
+  },
 };
 
 /* ---------- Plan de cuidado (lo calcula el motor del servidor) ---------- */

@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { registerSchema } from '@hdp/shared';
 import { Link } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -45,14 +46,14 @@ export default function RegisterScreen() {
 
   return (
     <AuthScreen>
-      <AuthHeader title="Crea tu jardín" subtitle="Toda gran arboleda empezó con una semilla" />
+      <AuthHeader title={tr('Crea tu jardín', 'Create your garden')} subtitle={tr('Toda gran arboleda empezó con una semilla', 'Every great grove started with a seed')} />
 
       <TextField
-        label="¿Cómo te llamas?"
+        label={tr('¿Cómo te llamas?', 'What\'s your name?')}
         value={name}
         onChangeText={setName}
         error={errors.name}
-        placeholder="Tu nombre"
+        placeholder={tr('Tu nombre', 'Your name')}
         autoComplete="name"
         textContentType="name"
         returnKeyType="next"
@@ -64,7 +65,7 @@ export default function RegisterScreen() {
         value={email}
         onChangeText={setEmail}
         error={errors.email}
-        placeholder="tu@email.com"
+        placeholder={tr('tu@email.com', 'you@email.com')}
         keyboardType="email-address"
         autoCapitalize="none"
         autoComplete="email"
@@ -74,11 +75,11 @@ export default function RegisterScreen() {
       />
       <TextField
         ref={passwordRef}
-        label="Contraseña"
+        label={tr('Contraseña', 'Password')}
         value={password}
         onChangeText={setPassword}
         error={errors.password}
-        placeholder="Mínimo 8 caracteres"
+        placeholder={tr('Mínimo 8 caracteres', 'At least 8 characters')}
         secureTextEntry
         autoComplete="new-password"
         textContentType="newPassword"
@@ -92,16 +93,15 @@ export default function RegisterScreen() {
         </AppText>
       ) : null}
 
-      <Button label="Crear cuenta" onPress={submit} loading={loading} />
+      <Button label={tr('Crear cuenta', 'Create account')} onPress={submit} loading={loading} />
 
       <GoogleSection onError={setGeneral} />
 
       <View style={styles.footer}>
-        <AppText color={colors.barkSoft}>¿Ya tienes cuenta?</AppText>
+        <AppText color={colors.barkSoft}>{tr('¿Ya tienes cuenta?', 'Already have an account?')}</AppText>
         <Link href="/login" replace>
           <AppText variant="bodyStrong" color={colors.moss}>
-            Entra
-          </AppText>
+            {tr('Entra', 'Sign in')}</AppText>
         </Link>
       </View>
     </AuthScreen>

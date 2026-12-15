@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, radius, space } from '@/theme/tokens';
@@ -18,7 +19,7 @@ type Props = {
 export function ActionSheet({ visible, title, message, actions, onClose }: Props) {
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Cerrar" />
+      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={tr('Cerrar', 'Close')} />
       <SafeAreaView edges={['bottom']} style={styles.sheet}>
         <View style={styles.handle} />
         <AppText variant="heading" color={colors.mossDeep}>
@@ -42,7 +43,7 @@ export function ActionSheet({ visible, title, message, actions, onClose }: Props
             </Pressable>
           ))}
         </View>
-        <Button label="Cancelar" variant="ghost" onPress={onClose} />
+        <Button label={tr('Cancelar', 'Cancel')} variant="ghost" onPress={onClose} />
       </SafeAreaView>
     </Modal>
   );

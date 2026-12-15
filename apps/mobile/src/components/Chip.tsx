@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { StyleSheet, View } from 'react-native';
 import { type Diagnosis, SEVERITY_LABELS, type Severity } from '@hdp/shared';
 import { colors, radius, space } from '@/theme/tokens';
@@ -32,10 +33,10 @@ export function SeverityChip({ severity }: { severity: Severity }) {
 }
 
 export function DiagnosisStatusChip({ d }: { d: Diagnosis }) {
-  if (d.status === 'questions') return <Chip label="Faltan tus respuestas" tone="water" />;
-  if (d.status === 'resolved') return <Chip label="Curada" tone="moss" />;
-  if (d.result?.severity === 'none') return <Chip label="Sana" tone="moss" />;
-  return <Chip label="En tratamiento" tone="gold" />;
+  if (d.status === 'questions') return <Chip label={tr('Faltan tus respuestas', 'Your answers are missing')} tone="water" />;
+  if (d.status === 'resolved') return <Chip label={tr('Curada', 'Cured')} tone="moss" />;
+  if (d.result?.severity === 'none') return <Chip label={tr('Sana', 'Healthy')} tone="moss" />;
+  return <Chip label={tr('En tratamiento', 'In treatment')} tone="gold" />;
 }
 
 const styles = StyleSheet.create({

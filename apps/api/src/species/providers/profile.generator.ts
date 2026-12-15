@@ -2,7 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { Injectable, Logger } from '@nestjs/common';
 import { PLANT_CATEGORIES, speciesProfileSchema, type SpeciesProfile } from '@hdp/shared';
 import { z } from 'zod';
-import { askStructured } from '../../ai/ask.js';
+import { askStructured, languageRule } from '../../ai/ask.js';
 import { env } from '../../config/env.js';
 
 const SYSTEM_PROMPT = `Eres un horticultor y botánico experto que escribe fichas de cuidado de plantas para una app en español de España.
@@ -68,6 +68,8 @@ export type GeneratorInput = {
   scientificName: string;
   family: string | null;
   knownCommonNames: string[];
+  /** Idioma en que se escribe la ficha */
+  lang: 'es' | 'en';
 };
 
 /** Genera la ficha completa de una especie con Claude, validada con el esquema compartido. */
@@ -92,12 +94,17 @@ export class ProfileGenerator {
       .filter(Boolean)
       .join('\n');
 
+    const { lang } = input;
+    const names =
+      lang === 'en'
+        ? 'Rellena los datos rápidos de su ficha: nombres (commonNames: sus nombres comunes en INGLÉS), categoría, dificultad y quickFacts.'
+        : 'Rellena los datos rápidos de su ficha: nombres, categoría, dificultad y quickFacts.';
     const [facts, toxicity, care, a, b] = await Promise.all([
-      this.ask(factsPart, `${plant}\n\nRellena los datos rápidos de su ficha: nombres, categoría, dificultad y quickFacts.`, 4000),
-      this.ask(toxicityPart, `${plant}\n\nIndica su toxicidad para personas y para animales domésticos.`, 2000),
-      this.ask(carePart, `${plant}\n\nRellena los parámetros numéricos de cuidado ("care") y las indicaciones de herborismo ("herbalism").`, 3000),
-      this.ask(sectionsA, `${plant}\n\nEscribe estas secciones de su guía de cultivo.`, 8000),
-      this.ask(sectionsB, `${plant}\n\nEscribe estas secciones de su guía de cultivo.`, 8000),
+      this.ask(factsPart, `${plant}\n\n${names}`, 4000, lang),
+      this.ask(toxicityPart, `${plant}\n\nIndica su toxicidad para personas y para animales domésticos.`, 2000, lang),
+      this.ask(carePart, `${plant}\n\nRellena los parámetros numéricos de cuidado ("care") y las indicaciones de herborismo ("herbalism").`, 3000, lang),
+      this.ask(sectionsA, `${plant}\n\nEscribe estas secciones de su guía de cultivo.`, 8000, lang),
+      this.ask(sectionsB, `${plant}\n\nEscribe estas secciones de su guía de cultivo.`, 8000, lang),
     ]);
 
     const sections = Object.fromEntries(
@@ -115,10 +122,10 @@ export class ProfileGenerator {
   }
 
   /** Pide una parte con salida estructurada (con reintento en JSON normal si la API rechaza el esquema). */
-  private ask<S extends z.ZodType>(schema: S, prompt: string, maxTokens: number): Promise<z.infer<S>> {
+  private ask<S extends z.ZodType>(schema: S, prompt: string, maxTokens: number, lang: 'es' | 'en'): Promise<z.infer<S>> {
     return askStructured(this.client!, this.logger, {
       schema,
-      system: SYSTEM_PROMPT,
+      system: SYSTEM_PROMPT + languageRule(lang),
       content: prompt,
       maxTokens,
       model: env.ANTHROPIC_MODEL_CONTENT,

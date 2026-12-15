@@ -1,9 +1,10 @@
+import { tr } from '@hdp/shared';
 import { Pressable, StyleSheet } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { cardShadow, colors } from '@/theme/tokens';
 
 /** Botón flotante "+" con forma de botón de puerta redonda. */
-export function Fab({ onPress, label = 'Añadir planta' }: { onPress: () => void; label?: string }) {
+export function Fab({ onPress, label = tr('Añadir planta', 'Add plant') }: { onPress: () => void; label?: string }) {
   return (
     <Pressable
       onPress={onPress}

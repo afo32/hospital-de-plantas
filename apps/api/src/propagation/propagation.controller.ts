@@ -1,3 +1,4 @@
+import { m } from '@hdp/shared';
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
@@ -20,7 +21,7 @@ import { z } from 'zod';
 import { CurrentUserId } from '../auth/current-user.decorator.js';
 import { PropagationService } from './propagation.service.js';
 
-const uuid = z.uuid('Id no válido');
+const uuid = z.uuid(m('Id no válido', 'Invalid id'));
 
 @ApiTags('crianza')
 @ApiBearerAuth()

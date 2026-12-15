@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { Controller, ForbiddenException, Get, Param, Query, Res } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
@@ -28,7 +29,7 @@ export class FilesController {
     @Res() res: Response,
   ): Promise<void> {
     const key = `${kind}/${plantId}/${name}`;
-    if (!this.storage.verify(key, q.e, q.s)) throw new ForbiddenException('Enlace de foto caducado o no válido');
+    if (!this.storage.verify(key, q.e, q.s)) throw new ForbiddenException(tr('Enlace de foto caducado o no válido', 'Photo link expired or invalid'));
     const { body, contentType } = await this.storage.read(key);
     res
       .status(200)

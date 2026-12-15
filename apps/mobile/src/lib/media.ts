@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { Alert, Platform } from 'react-native';
@@ -29,7 +30,7 @@ export async function toBase64(uri: string): Promise<string> {
     const dataUrl = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result));
-      reader.onerror = () => reject(new Error('No se pudo leer la foto'));
+      reader.onerror = () => reject(new Error(tr('No se pudo leer la foto', 'Couldn\'t read the photo')));
       reader.readAsDataURL(blob);
     });
     return dataUrl.slice(dataUrl.indexOf(',') + 1);
@@ -38,7 +39,7 @@ export async function toBase64(uri: string): Promise<string> {
   context.resize({ width: 1280 });
   const image = await context.renderAsync();
   const result = await image.saveAsync({ compress: 0.7, format: SaveFormat.JPEG, base64: true });
-  if (!result.base64) throw new Error('No se pudo preparar la foto');
+  if (!result.base64) throw new Error(tr('No se pudo preparar la foto', 'Couldn\'t prepare the photo'));
   return result.base64;
 }
 
@@ -52,7 +53,7 @@ export async function pickPhotos(source: PhotoSource, max = 1): Promise<string[]
       ? await ImagePicker.requestCameraPermissionsAsync()
       : await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!permission.granted) {
-    Alert.alert('Permiso necesario', 'Activa el permiso en los ajustes del móvil para añadir fotos.');
+    Alert.alert(tr('Permiso necesario', 'Permission needed'), tr('Activa el permiso en los ajustes del móvil para añadir fotos.', 'Allow access in your phone settings to add photos.'));
     return [];
   }
   const options: ImagePicker.ImagePickerOptions = {

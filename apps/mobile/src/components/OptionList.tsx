@@ -1,3 +1,4 @@
+import { loc, locHint } from '@hdp/shared';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { colors, radius, space } from '@/theme/tokens';
 import { AppText } from './AppText';
@@ -29,11 +30,11 @@ export function OptionList<T extends string>({ options, value, onChange }: Props
           >
             <View style={styles.text}>
               <AppText variant="bodyStrong" color={selected ? colors.mossDeep : colors.bark}>
-                {o.label}
+                {loc(o)}
               </AppText>
-              {o.hint ? (
+              {locHint(o) ? (
                 <AppText variant="small" color={colors.barkSoft}>
-                  {o.hint}
+                  {locHint(o)}
                 </AppText>
               ) : null}
             </View>

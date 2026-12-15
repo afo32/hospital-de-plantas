@@ -1,3 +1,5 @@
+import { currentLang } from '@hdp/shared';
+import { tr } from '@hdp/shared';
 import {
   BadGatewayException,
   ConflictException,
@@ -90,13 +92,13 @@ export class DiagnosisService {
 
   private assertAi() {
     if (!this.ai.enabled) {
-      throw new ServiceUnavailableException('El diagnóstico con IA no está configurado en el servidor (falta ANTHROPIC_API_KEY).');
+      throw new ServiceUnavailableException(tr('El diagnóstico con IA no está configurado en el servidor (falta ANTHROPIC_API_KEY).', 'AI health checks are not set up on the server (ANTHROPIC_API_KEY is missing).'));
     }
   }
 
   private async load(userId: string, id: string, write = false): Promise<DiagnosisRow> {
     const d = await this.prisma.diagnosis.findUnique({ where: { id } });
-    if (!d) throw new NotFoundException('Diagnóstico no encontrado');
+    if (!d) throw new NotFoundException(tr('Diagnóstico no encontrado', 'Health check not found'));
     await this.garden.accessPlant(userId, d.plantId, write);
     return d;
   }
@@ -121,11 +123,11 @@ export class DiagnosisService {
     const keys = await this.storage.putImages('diag', plantId, input.photos);
     let triage;
     try {
-      triage = await this.ai.triage(facts, input.photos, input.symptoms ?? null);
+      triage = await this.ai.triage(facts, input.photos, input.symptoms ?? null, currentLang());
     } catch (err) {
       await this.storage.remove(keys);
       this.logger.error(`Fallo en el triaje: ${(err as Error).message}`);
-      throw new BadGatewayException('No se pudieron analizar las fotos ahora mismo. Inténtalo de nuevo en un momento.');
+      throw new BadGatewayException(tr('No se pudieron analizar las fotos ahora mismo. Inténtalo de nuevo en un momento.', 'The photos couldn\'t be analysed right now. Try again in a moment.'));
     }
 
     // Si no hay planta en las fotos no se gasta ninguna revisión.
@@ -143,6 +145,8 @@ export class DiagnosisService {
         triage,
         status: 'questions',
         createdById: userId,
+        // Las preguntas y el resultado van en el idioma con el que se empezó.
+        language: currentLang(),
       },
     });
     return this.toDto(row, remaining);
@@ -152,10 +156,10 @@ export class DiagnosisService {
   async answer(userId: string, id: string, answers: DiagnosisAnswer[]): Promise<Diagnosis> {
     this.assertAi();
     const d = await this.load(userId, id, true);
-    if (d.status !== 'questions') throw new ConflictException('Este diagnóstico ya está terminado.');
+    if (d.status !== 'questions') throw new ConflictException(tr('Este diagnóstico ya está terminado.', 'This health check is already finished.'));
     const triage = diagnosisTriageSchema.safeParse(d.triage);
-    if (!triage.success) throw new ConflictException('Faltan los datos del primer análisis. Empieza un diagnóstico nuevo.');
-    if (!triage.data.isPlant) throw new ConflictException('En las fotos no se ve una planta. Empieza un diagnóstico nuevo.');
+    if (!triage.success) throw new ConflictException(tr('Faltan los datos del primer análisis. Empieza un diagnóstico nuevo.', 'The first analysis is missing. Start a new health check.'));
+    if (!triage.data.isPlant) throw new ConflictException(tr('En las fotos no se ve una planta. Empieza un diagnóstico nuevo.', 'No plant is visible in the photos. Start a new health check.'));
 
     const known = new Set(triage.data.questions.map((q) => q.id));
     const clean = answers.filter((a) => known.has(a.questionId));
@@ -165,10 +169,10 @@ export class DiagnosisService {
 
     let result;
     try {
-      result = await this.ai.result(facts, photos, d.symptoms, triage.data, clean);
+      result = await this.ai.result(facts, photos, d.symptoms, triage.data, clean, d.language === 'en' ? 'en' : 'es');
     } catch (err) {
       this.logger.error(`Fallo en el diagnóstico: ${(err as Error).message}`);
-      throw new BadGatewayException('No se pudo preparar el diagnóstico ahora mismo. Vuelve a enviar las respuestas en un momento.');
+      throw new BadGatewayException(tr('No se pudo preparar el diagnóstico ahora mismo. Vuelve a enviar las respuestas en un momento.', 'The diagnosis couldn\'t be prepared right now. Send your answers again in a moment.'));
     }
 
     const followUp = result.severity === 'none' ? null : dayToDate(addDays(facts.today, result.followUpDays));
@@ -190,7 +194,7 @@ export class DiagnosisService {
   /** Marcar como curada ("resolved") o volver a abrirla ("done"). */
   async setStatus(userId: string, id: string, status: 'done' | 'resolved'): Promise<Diagnosis> {
     const d = await this.load(userId, id, true);
-    if (d.status === 'questions') throw new ConflictException('Primero responde a las preguntas.');
+    if (d.status === 'questions') throw new ConflictException(tr('Primero responde a las preguntas.', 'Answer the questions first.'));
     return this.toDto(await this.prisma.diagnosis.update({ where: { id }, data: { status } }));
   }
 

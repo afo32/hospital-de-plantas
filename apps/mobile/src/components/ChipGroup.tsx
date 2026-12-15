@@ -1,3 +1,4 @@
+import { loc } from '@hdp/shared';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { colors, radius, space } from '@/theme/tokens';
 import { AppText } from './AppText';
@@ -27,7 +28,7 @@ export function ChipGroup<T extends string>({ options, value, onChange }: Props<
             style={({ pressed }) => [styles.chip, selected && styles.selected, pressed && styles.pressed]}
           >
             <AppText variant="label" color={selected ? colors.vellum : colors.bark}>
-              {o.label}
+              {loc(o)}
             </AppText>
           </Pressable>
         );

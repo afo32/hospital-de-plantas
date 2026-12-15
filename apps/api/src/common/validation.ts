@@ -1,4 +1,5 @@
 import { BadRequestException, StandardSchemaValidationPipe } from '@nestjs/common';
+import { tr } from '@hdp/shared';
 
 /**
  * Valida los cuerpos y parámetros con los esquemas Zod de @hdp/shared
@@ -15,7 +16,7 @@ export function createValidationPipe() {
       }));
       return new BadRequestException({
         statusCode: 400,
-        message: errors[0]?.message ?? 'Datos no válidos',
+        message: errors[0]?.message ?? tr('Datos no válidos', 'Invalid data'),
         errors,
       });
     },

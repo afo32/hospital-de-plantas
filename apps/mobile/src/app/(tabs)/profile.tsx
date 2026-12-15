@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import type { BillingStatus, HealthResponse, Place, UpdateMeInput } from '@hdp/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
@@ -48,7 +49,7 @@ export default function ProfileScreen() {
     try {
       setHealth(await getHealth());
     } catch (err) {
-      setHealthError(err instanceof Error ? err.message : 'Error desconocido');
+      setHealthError(err instanceof Error ? err.message : tr('Error desconocido', 'Unknown error'));
     }
   }, []);
 
@@ -87,7 +88,7 @@ export default function ProfileScreen() {
       await updateMe(input);
       void syncReminders().catch(() => undefined);
     } catch (err) {
-      Alert.alert('No se pudo guardar', err instanceof Error ? err.message : 'Inténtalo de nuevo.');
+      Alert.alert(tr('No se pudo guardar', 'Couldn\'t save'), err instanceof Error ? err.message : tr('Inténtalo de nuevo.', 'Try again.'));
     }
   };
 
@@ -97,7 +98,7 @@ export default function ProfileScreen() {
       const loc = await detectLocation();
       await save(loc);
     } catch (err) {
-      Alert.alert('Ubicación', err instanceof Error ? err.message : 'No se pudo obtener la ubicación.');
+      Alert.alert(tr('Ubicación', 'Location'), err instanceof Error ? err.message : tr('No se pudo obtener la ubicación.', 'Couldn\'t get your location.'));
     } finally {
       setLocating(false);
     }
@@ -118,8 +119,8 @@ export default function ProfileScreen() {
     }
     if (!ok)
       Alert.alert(
-        'Avisos desactivados',
-        'Actívalos en los ajustes del móvil → Apps → Hospital de Plantas → Notificaciones.',
+        tr('Avisos desactivados', 'Reminders turned off'),
+        tr('Actívalos en los ajustes del móvil → Apps → Hospital de Plantas → Notificaciones.', 'Turn them on in your phone settings → Apps → Hospital de Plantas → Notifications.'),
       );
   };
 
@@ -129,9 +130,9 @@ export default function ProfileScreen() {
       await signOut();
     };
     if (Platform.OS === 'web') return void go();
-    Alert.alert('Cerrar sesión', '¿Seguro que quieres salir del jardín?', [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Cerrar sesión', style: 'destructive', onPress: () => void go() },
+    Alert.alert(tr('Cerrar sesión', 'Sign out'), tr('¿Seguro que quieres salir del jardín?', 'Are you sure you want to leave the garden?'), [
+      { text: tr('Cancelar', 'Cancel'), style: 'cancel' },
+      { text: tr('Cerrar sesión', 'Sign out'), style: 'destructive', onPress: () => void go() },
     ]);
   };
 
@@ -143,25 +144,25 @@ export default function ProfileScreen() {
         await signOut();
       } catch (err) {
         setDeleting(false);
-        Alert.alert('No se pudo borrar la cuenta', err instanceof Error ? err.message : 'Inténtalo de nuevo.');
+        Alert.alert(tr('No se pudo borrar la cuenta', 'Couldn\'t delete the account'), err instanceof Error ? err.message : tr('Inténtalo de nuevo.', 'Try again.'));
       }
     };
     const message =
-      'Se borrarán tu cuenta, tus jardines (los que no compartes), plantas, notas y fotos. Los jardines compartidos de los que eres dueño pasarán a otra persona. No se puede deshacer.' +
-      (billing?.premium ? '\n\nTu suscripción Premium NO se cancela sola: cancélala en Google Play → Pagos y suscripciones.' : '');
+      tr('Se borrarán tu cuenta, tus jardines (los que no compartes), plantas, notas y fotos. Los jardines compartidos de los que eres dueño pasarán a otra persona. No se puede deshacer.', 'Your account, your gardens (the ones you don\'t share), plants, notes and photos will be deleted. Shared gardens you own will pass to someone else. This can\'t be undone.') +
+      (billing?.premium ? tr('\n\nTu suscripción Premium NO se cancela sola: cancélala en Google Play → Pagos y suscripciones.', '\n\nYour Premium subscription is NOT cancelled automatically: cancel it in Google Play → Payments & subscriptions.') : '');
     if (Platform.OS === 'web') {
-      if (globalThis.confirm?.(`${message}\n\n¿Borrar tu cuenta?`)) void go();
+      if (globalThis.confirm?.(tr(`${message}\n\n¿Borrar tu cuenta?`, `${message}\n\nDelete your account?`))) void go();
       return;
     }
-    Alert.alert('¿Borrar tu cuenta?', message, [
-      { text: 'Cancelar', style: 'cancel' },
+    Alert.alert(tr('¿Borrar tu cuenta?', 'Delete your account?'), message, [
+      { text: tr('Cancelar', 'Cancel'), style: 'cancel' },
       {
-        text: 'Borrar',
+        text: tr('Borrar', 'Delete'),
         style: 'destructive',
         onPress: () =>
-          Alert.alert('Última confirmación', 'Todo se borrará ahora mismo.', [
-            { text: 'Cancelar', style: 'cancel' },
-            { text: 'Sí, borrar todo', style: 'destructive', onPress: () => void go() },
+          Alert.alert(tr('Última confirmación', 'Final confirmation'), tr('Todo se borrará ahora mismo.', 'Everything will be deleted right now.'), [
+            { text: tr('Cancelar', 'Cancel'), style: 'cancel' },
+            { text: tr('Sí, borrar todo', 'Yes, delete everything'), style: 'destructive', onPress: () => void go() },
           ]),
       },
     ]);
@@ -170,10 +171,10 @@ export default function ProfileScreen() {
   if (!user) return null;
 
   return (
-    <Screen title="Perfil" subtitle="Tu rincón del jardín">
+    <Screen title={tr('Perfil', 'Profile')} subtitle={tr('Tu rincón del jardín', 'Your corner of the garden')}>
       <Card>
         <AppText variant="heading" color={colors.mossDeep}>
-          {user.name ?? 'Jardinero'}
+          {user.name ?? tr('Jardinero', 'Gardener')}
         </AppText>
         <AppText color={colors.barkSoft}>{user.email}</AppText>
       </Card>
@@ -187,12 +188,12 @@ export default function ProfileScreen() {
           <AppText color={colors.barkSoft}>
             {billing.premium
               ? billing.premiumGift
-                ? '🎁 Tienes Premium de regalo.'
-                : '✨ Eres Premium. ¡Gracias por cuidar también de la app!'
-              : `Te quedan ${billing.freeLeft} de ${billing.freePerMonth} revisiones de salud gratis este mes${billing.credits ? ` y ${billing.credits} compradas` : ''}.`}
+                ? tr('🎁 Tienes Premium de regalo.', '🎁 You have Premium as a gift.')
+                : tr('✨ Eres Premium. ¡Gracias por cuidar también de la app!', '✨ You\'re Premium. Thanks for looking after the app too!')
+              : tr(`Te quedan ${billing.freeLeft} de ${billing.freePerMonth} revisiones de salud gratis este mes${billing.credits ? ` y ${billing.credits} compradas` : ''}.`, `You have ${billing.freeLeft} of ${billing.freePerMonth} free health checks left this month${billing.credits ? ` and ${billing.credits} bought` : ''}.`)}
           </AppText>
           <Button
-            label={billing.premium ? 'Ver mi suscripción' : 'Hazte Premium o compra revisiones'}
+            label={billing.premium ? tr('Ver mi suscripción', 'View my subscription') : tr('Hazte Premium o compra revisiones', 'Go Premium or buy health checks')}
             variant="outline"
             onPress={() => router.push('/premium')}
           />
@@ -202,8 +203,7 @@ export default function ProfileScreen() {
       {/* Jardines */}
       <Card>
         <AppText variant="heading" color={colors.mossDeep}>
-          Tus jardines
-        </AppText>
+          {tr('Tus jardines', 'Your gardens')}</AppText>
         {user.gardens.map((g) => (
           <AppText key={g.id}>
             {g.id === user.defaultGardenId ? '🌿 ' : '· '}
@@ -214,31 +214,29 @@ export default function ProfileScreen() {
             </AppText>
           </AppText>
         ))}
-        <Button label="Gestionar y compartir" variant="outline" onPress={() => router.push('/gardens')} />
-        <Button label="Unirme con un código" variant="ghost" onPress={() => router.push('/unirse')} />
+        <Button label={tr('Gestionar y compartir', 'Manage and share')} variant="outline" onPress={() => router.push('/gardens')} />
+        <Button label={tr('Unirme con un código', 'Join with a code')} variant="ghost" onPress={() => router.push('/unirse')} />
       </Card>
 
       {/* Ubicación */}
       <Card>
         <AppText variant="heading" color={colors.mossDeep}>
-          Tu zona
-        </AppText>
+          {tr('Tu zona', 'Your area')}</AppText>
         <AppText color={colors.barkSoft}>
           {user.lat != null
-            ? `${user.city ?? 'Ubicación guardada'} · zona horaria ${user.timezone}`
-            : 'Sin ubicación: no podemos decirte si tus plantas pueden estar fuera ni avisarte de heladas.'}
+            ? tr(`${user.city ?? 'Ubicación guardada'} · zona horaria ${user.timezone}`, `${user.city ?? 'Saved location'} · time zone ${user.timezone}`)
+            : tr('Sin ubicación: no podemos decirte si tus plantas pueden estar fuera ni avisarte de heladas.', 'No location: we can\'t tell you if your plants can go outside or warn you about frost.')}
         </AppText>
         {Platform.OS !== 'web' ? (
           <Button
-            label={user.lat != null ? 'Actualizar con mi ubicación' : 'Usar mi ubicación'}
+            label={user.lat != null ? tr('Actualizar con mi ubicación', 'Update with my location') : tr('Usar mi ubicación', 'Use my location')}
             onPress={useGps}
             loading={locating}
           />
         ) : null}
         <AppText variant="small" color={colors.barkSoft}>
-          O busca tu ciudad (guardamos una ubicación aproximada, a ~1 km):
-        </AppText>
-        <SearchField value={cityQuery} onChangeText={setCityQuery} placeholder="Escribe tu ciudad o pueblo" />
+          {tr('O busca tu ciudad (guardamos una ubicación aproximada, a ~1 km):', 'Or search for your town (we store an approximate location, ~1 km):')}</AppText>
+        <SearchField value={cityQuery} onChangeText={setCityQuery} placeholder={tr('Escribe tu ciudad o pueblo', 'Type your town or city')} />
         {searching ? <ActivityIndicator color={colors.moss} /> : null}
         {places.map((p) => (
           <Pressable
@@ -255,12 +253,10 @@ export default function ProfileScreen() {
       {/* Avisos */}
       <Card>
         <AppText variant="heading" color={colors.mossDeep}>
-          Avisos
-        </AppText>
-        {notifGranted === false ? <Button label="Activar avisos en este móvil" onPress={enableNotifications} /> : null}
+          {tr('Avisos', 'Reminders')}</AppText>
+        {notifGranted === false ? <Button label={tr('Activar avisos en este móvil', 'Turn on reminders on this phone')} onPress={enableNotifications} /> : null}
         <AppText variant="label" color={colors.gold}>
-          HORA DEL AVISO DIARIO
-        </AppText>
+          {tr('HORA DEL AVISO DIARIO', 'DAILY REMINDER TIME')}</AppText>
         <View style={styles.hours}>
           {HOURS.map((h) => {
             const active = user.reminderHour === h;
@@ -279,15 +275,15 @@ export default function ProfileScreen() {
             );
           })}
         </View>
-        <ToggleRow label="Riego" value={user.notifyWater} onChange={(v) => save({ notifyWater: v })} />
-        <ToggleRow label="Abono y trasplante" value={user.notifyCare} onChange={(v) => save({ notifyCare: v })} />
+        <ToggleRow label={tr('Riego', 'Watering')} value={user.notifyWater} onChange={(v) => save({ notifyWater: v })} />
+        <ToggleRow label={tr('Abono y trasplante', 'Fertilizing and repotting')} value={user.notifyCare} onChange={(v) => save({ notifyCare: v })} />
         <ToggleRow
-          label="Alertas de helada y calor (a las 18:00)"
+          label={tr('Alertas de helada y calor (a las 18:00)', 'Frost and heat alerts (at 18:00)')}
           value={user.notifyWeather}
           onChange={(v) => save({ notifyWeather: v })}
         />
         <ToggleRow
-          label="Lo que hacen otras personas en tus jardines compartidos"
+          label={tr('Lo que hacen otras personas en tus jardines compartidos', 'What other people do in your shared gardens')}
           value={user.notifyGarden}
           onChange={(v) => save({ notifyGarden: v })}
         />
@@ -297,8 +293,7 @@ export default function ProfileScreen() {
       {user.isAdmin ? (
         <Card>
           <AppText variant="heading" color={colors.mossDeep}>
-            Conexión con el servidor
-          </AppText>
+            {tr('Conexión con el servidor', 'Server connection')}</AppText>
           <AppText variant="small" color={colors.barkSoft}>
             {API_URL}
           </AppText>
@@ -307,8 +302,8 @@ export default function ProfileScreen() {
             <View style={styles.row}>
               <View style={[styles.dot, { backgroundColor: health.database === 'up' ? colors.moss : colors.ember }]} />
               <AppText>
-                API {health.status === 'ok' ? 'conectado' : 'con problemas'} · base de datos{' '}
-                {health.database === 'up' ? 'activa' : 'caída'}
+                API {health.status === 'ok' ? 'conectado' : tr('con problemas', 'having problems')} {tr(' · base de datos', ' · database')}{' '}
+                {health.database === 'up' ? 'activa' : tr('caída', 'down')}
               </AppText>
             </View>
           ) : null}
@@ -318,21 +313,20 @@ export default function ProfileScreen() {
               <AppText style={styles.flex}>{healthError}</AppText>
             </View>
           ) : null}
-          <Button label="Volver a comprobar" variant="ghost" onPress={check} />
+          <Button label={tr('Volver a comprobar', 'Check again')} variant="ghost" onPress={check} />
         </Card>
       ) : null}
 
-      <Button label="Cerrar sesión" variant="danger" onPress={confirmSignOut} loading={signingOut} />
+      <Button label={tr('Cerrar sesión', 'Sign out')} variant="danger" onPress={confirmSignOut} loading={signingOut} />
 
       <View style={styles.legal}>
         <Pressable onPress={() => void Linking.openURL(`${API_URL}/privacidad`)} accessibilityRole="link">
           <AppText variant="small" color={colors.moss}>
-            Política de privacidad
-          </AppText>
+            {tr('Política de privacidad', 'Privacy policy')}</AppText>
         </Pressable>
         <Pressable onPress={confirmDelete} accessibilityRole="button" disabled={deleting}>
           <AppText variant="small" color={colors.berry}>
-            {deleting ? 'Borrando…' : 'Borrar mi cuenta'}
+            {deleting ? tr('Borrando…', 'Deleting…') : tr('Borrar mi cuenta', 'Delete my account')}
           </AppText>
         </Pressable>
       </View>

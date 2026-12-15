@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { Controller, Get, Header, Param } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { Public } from '../common/public.decorator.js';
@@ -12,7 +13,7 @@ export class LegalController {
   @Get('privacidad')
   @Header('Content-Type', 'text/html; charset=utf-8')
   privacy(): string {
-    return privacyPage(env.SUPPORT_EMAIL, '19 de noviembre de 2026');
+    return privacyPage(env.SUPPORT_EMAIL, tr('15 de diciembre de 2026', '15 December 2026'));
   }
 
   /** Enlace de invitación que se puede pulsar: abre la app con el código. */

@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Ellipse, G, Line, Path, Polygon, Rect, Text as SvgText } from 'react-native-svg';
 import { colors, fonts, radius, space } from '@/theme/tokens';
@@ -48,19 +49,18 @@ function PotDrawing({ rect }: { rect: boolean }) {
       <Path d="M64 46 H176 L175 54 H65 Z" fill="#6B4A2E" />
       {/* A: boca por dentro */}
       <Arrow x1={64} y1={22} x2={176} y2={22} />
-      <Label x={120} y={16} text={rect ? 'A · Ancho' : 'A · Diámetro'} />
+      <Label x={120} y={16} text={rect ? tr('A · Ancho', 'A · Width') : tr('A · Diámetro', 'A · Diameter')} />
       {/* B: alto */}
       <Arrow x1={200} y1={32} x2={200} y2={135} />
-      {rect ? <Label x={200} y={150} text="B · Alto" /> : <Label x={208} y={88} text="B · Alto" anchor="start" />}
+      {rect ? <Label x={200} y={150} text={tr('B · Alto', 'B · Height')} /> : <Label x={208} y={88} text={tr('B · Alto', 'B · Height')} anchor="start" />}
       {rect ? (
         <G>
           {/* vista desde arriba */}
           <Rect x="238" y="44" width="56" height="30" fill="none" stroke={colors.bark} strokeWidth="2" />
           <Arrow x1={238} y1={86} x2={294} y2={86} />
-          <Label x={266} y={104} text="C · Largo" />
+          <Label x={266} y={104} text={tr('C · Largo', 'C · Length')} />
           <SvgText x={266} y={36} fill={colors.barkSoft} fontSize="10" textAnchor="middle" fontFamily={fonts.body}>
-            desde arriba
-          </SvgText>
+            {tr('desde arriba', 'from above')}</SvgText>
         </G>
       ) : null}
     </Svg>
@@ -83,12 +83,12 @@ function PlantDrawing() {
       <Arrow x1={240} y1={10} x2={240} y2={108} />
       <Line x1="150" y1="8" x2="246" y2="8" stroke={INK} strokeWidth="1" strokeDasharray="4 3" />
       <Line x1="185" y1="108" x2="246" y2="108" stroke={INK} strokeWidth="1" strokeDasharray="4 3" />
-      <Label x={246} y={62} text="A · Alto" anchor="start" />
+      <Label x={246} y={62} text={tr('A · Alto', 'A · Height')} anchor="start" />
       {/* B: ancho de punta a punta */}
       <Arrow x1={74} y1={138} x2={224} y2={138} />
       <Line x1="74" y1="80" x2="74" y2="142" stroke={INK} strokeWidth="1" strokeDasharray="4 3" />
       <Line x1="224" y1="72" x2="224" y2="142" stroke={INK} strokeWidth="1" strokeDasharray="4 3" />
-      <Label x={60} y={160} text="B · Ancho" anchor="start" />
+      <Label x={60} y={160} text={tr('B · Ancho', 'B · Width')} anchor="start" />
     </Svg>
   );
 }
@@ -103,44 +103,39 @@ export function MeasureGuide({ kind, shape = 'round' }: Props) {
         <View style={styles.legend}>
           <AppText variant="small">
             <AppText variant="small" color={INK} style={styles.bold}>
-              A · {rect ? 'Ancho' : 'Diámetro'}:{' '}
+              {tr('A · ', 'A · ')}{rect ? tr('Ancho', 'Width') : tr('Diámetro', 'Diameter')}:{' '}
             </AppText>
             {rect
-              ? 'el lado corto de la boca, por dentro, de pared a pared.'
-              : 'la boca de la maceta (la parte de arriba), por dentro, de pared a pared pasando por el centro.'}
+              ? tr('el lado corto de la boca, por dentro, de pared a pared.', 'the short side of the opening, inside, wall to wall.')
+              : tr('la boca de la maceta (la parte de arriba), por dentro, de pared a pared pasando por el centro.', 'the opening of the pot (the top), inside, wall to wall through the middle.')}
           </AppText>
           <AppText variant="small">
             <AppText variant="small" color={INK} style={styles.bold}>
-              B · Alto:{' '}
+              {tr('B · Alto:', 'B · Height:')}{' '}
             </AppText>
-            desde la base hasta el borde de arriba, sin contar el plato.
-          </AppText>
+            {tr('desde la base hasta el borde de arriba, sin contar el plato.', 'from the base to the top rim, not counting the saucer.')}</AppText>
           {rect ? (
             <AppText variant="small">
               <AppText variant="small" color={INK} style={styles.bold}>
-                C · Largo:{' '}
+                {tr('C · Largo:', 'C · Length:')}{' '}
               </AppText>
-              el lado largo de la boca, por dentro.
-            </AppText>
+              {tr('el lado largo de la boca, por dentro.', 'the long side of the opening, inside.')}</AppText>
           ) : null}
           <AppText variant="small" color={colors.barkSoft}>
-            Sin metro: un palmo abierto son unos 20 cm; un folio A4 mide 21 × 30 cm.
-          </AppText>
+            {tr('Sin metro: un palmo abierto son unos 20 cm; un folio A4 mide 21 × 30 cm.', 'No tape measure? An open hand span is about 20 cm; an A4 sheet is 21 × 30 cm.')}</AppText>
         </View>
       ) : (
         <View style={styles.legend}>
           <AppText variant="small">
             <AppText variant="small" color={INK} style={styles.bold}>
-              A · Alto:{' '}
+              {tr('A · Alto:', 'A · Height:')}{' '}
             </AppText>
-            desde la superficie de la tierra hasta la punta de la hoja (o tallo) más alta. No cuentes la maceta.
-          </AppText>
+            {tr('desde la superficie de la tierra hasta la punta de la hoja (o tallo) más alta. No cuentes la maceta.', 'from the soil surface to the tip of the highest leaf (or stem). Don\'t count the pot.')}</AppText>
           <AppText variant="small">
             <AppText variant="small" color={INK} style={styles.bold}>
-              B · Ancho:{' '}
+              {tr('B · Ancho:', 'B · Width:')}{' '}
             </AppText>
-            la planta entera, no una hoja ni el tallo: de la punta de la hoja más separada de un lado a la del otro, por la parte más ancha.
-          </AppText>
+            {tr('la planta entera, no una hoja ni el tallo: de la punta de la hoja más separada de un lado a la del otro, por la parte más ancha.', 'the whole plant, not one leaf or the stem: from the tip of the furthest leaf on one side to the furthest on the other, at the widest point.')}</AppText>
         </View>
       )}
     </View>

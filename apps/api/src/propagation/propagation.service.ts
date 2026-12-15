@@ -1,3 +1,6 @@
+import { currentLang, type Lang, loc } from '@hdp/shared';
+import { speciesName, commonNameOf } from '../species/names.js';
+import { tr } from '@hdp/shared';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import {
   type CreatePropagationInput,
@@ -42,16 +45,23 @@ export class PropagationService {
 
   async guide(userId: string, speciesId: string, method: PropagationMethod, retry = false): Promise<GuideStatus> {
     const species = await this.prisma.species.findUnique({ where: { id: speciesId } });
-    if (!species) throw new NotFoundException('Especie no encontrada');
+    if (!species) throw new NotFoundException(tr('Especie no encontrada', 'Species not found'));
     const base = { speciesId, method };
-    const cached = await this.prisma.propagationGuide.findUnique({ where: { speciesId_method: { speciesId, method } } });
+    const lang = currentLang();
+    const cached = await this.prisma.propagationGuide.findUnique({
+      where: { speciesId_method_language: { speciesId, method, language: lang } },
+    });
     const parsed = cached && cached.version >= GUIDE_VERSION ? propagationGuideSchema.safeParse(cached.guide) : null;
     if (parsed?.success) return { ...base, status: 'ready', guide: parsed.data, message: null };
 
     if (!this.generator.enabled) {
-      return { ...base, status: 'unavailable', guide: null, message: 'Las guías con IA no están configuradas en el servidor (falta ANTHROPIC_API_KEY).' };
+      return { ...base, status: 'unavailable', guide: null, message: tr(
+          'Las guías con IA no están configuradas en el servidor (falta ANTHROPIC_API_KEY).',
+          'AI guides are not set up on the server (ANTHROPIC_API_KEY is missing).',
+        ),
+      };
     }
-    const key = `${speciesId}:${method}`;
+    const key = `${speciesId}:${method}:${lang}`;
     const failure = this.failures.get(key);
     if (failure && !retry && !this.generating.has(key)) return { ...base, status: 'failed', guide: null, message: failure };
 
@@ -61,19 +71,23 @@ export class PropagationService {
           ...base,
           status: 'failed',
           guide: null,
-          message: `Has pedido ${env.GUIDE_DAILY_LIMIT} guías nuevas hoy. Vuelve mañana (las que ya existen se pueden usar sin límite).`,
+          message: tr(
+            `Has pedido ${env.GUIDE_DAILY_LIMIT} guías nuevas hoy. Vuelve mañana (las que ya existen se pueden usar sin límite).`,
+            `You've requested ${env.GUIDE_DAILY_LIMIT} new guides today. Come back tomorrow (existing guides can be used without limit).`,
+          ),
         };
       }
       await this.usage.record(userId, 'guide', env.GUIDE_DAILY_LIMIT);
-      this.startGeneration(species, method);
+      this.startGeneration(species, method, lang);
     }
     return { ...base, status: 'generating', guide: null, message: null };
   }
 
-  private startGeneration(species: Species, method: PropagationMethod): void {
-    const key = `${species.id}:${method}`;
+  private startGeneration(species: Species, method: PropagationMethod, lang: Lang): void {
+    const key = `${species.id}:${method}:${lang}`;
     this.failures.delete(key);
-    const profile = speciesProfileSchema.shape.sections.safeParse((species.profileEs as { sections?: unknown } | null)?.sections);
+    const source = (lang === 'en' ? species.profileEn : null) ?? species.profileEs;
+    const profile = speciesProfileSchema.shape.sections.safeParse((source as { sections?: unknown } | null)?.sections);
     const reference = profile.success
       ? [profile.data.fromSeed.body, profile.data.propagation.body].join('\n\n')
       : null;
@@ -81,18 +95,19 @@ export class PropagationService {
       try {
         const guide = await this.generator.generate({
           scientificName: species.scientificName,
-          commonName: species.commonNames[0] ?? null,
+          commonName: commonNameOf(species),
           method,
           reference,
+          lang,
         });
         await this.prisma.propagationGuide.upsert({
-          where: { speciesId_method: { speciesId: species.id, method } },
-          create: { speciesId: species.id, method, guide, version: GUIDE_VERSION },
+          where: { speciesId_method_language: { speciesId: species.id, method, language: lang } },
+          create: { speciesId: species.id, method, language: lang, guide, version: GUIDE_VERSION },
           update: { guide, version: GUIDE_VERSION },
         });
       } catch (err) {
         this.logger.error(`No se pudo generar la guía ${key}: ${(err as Error).message}`);
-        this.failures.set(key, 'No se pudo escribir la guía. Vuelve a intentarlo en un momento.');
+        this.failures.set(key, tr('No se pudo escribir la guía. Vuelve a intentarlo en un momento.', "The guide couldn't be written. Try again in a moment."));
       } finally {
         this.generating.delete(key);
       }
@@ -104,8 +119,9 @@ export class PropagationService {
 
   private label(p: Row): string {
     if (p.name) return p.name;
-    const species = p.species.commonNames[0] ?? p.species.scientificName;
-    const method = PROPAGATION_METHODS.find((m) => m.value === p.method)?.label.toLowerCase() ?? p.method;
+    const species = speciesName(p.species);
+    const found = PROPAGATION_METHODS.find((m) => m.value === p.method);
+    const method = found ? loc(found).toLowerCase() : p.method;
     return `${species} (${method})`;
   }
 
@@ -118,7 +134,7 @@ export class PropagationService {
       gardenId: p.gardenId,
       name: this.label(p),
       speciesId: p.speciesId,
-      speciesName: p.species.commonNames[0] ?? p.species.scientificName,
+      speciesName: speciesName(p.species),
       imageUrl: p.species.imageUrl,
       method: p.method as PropagationMethod,
       status: p.status as PropagationSummary['status'],
@@ -139,7 +155,7 @@ export class PropagationService {
 
   private async load(userId: string, id: string, write = false): Promise<Row> {
     const p = await this.prisma.propagation.findUnique({ where: { id }, include: { species: true } });
-    if (!p) throw new NotFoundException('Crianza no encontrada');
+    if (!p) throw new NotFoundException(tr('Crianza no encontrada', 'Propagation not found'));
     await this.garden.assertGarden(userId, p.gardenId, write);
     return p;
   }
@@ -162,12 +178,17 @@ export class PropagationService {
   async create(userId: string, gardenId: string, input: CreatePropagationInput): Promise<PropagationDetail> {
     await this.garden.assertGarden(userId, gardenId, true);
     const active = await this.prisma.propagation.count({ where: { gardenId, status: 'active' } });
-    if (active >= 50) throw new ConflictException('Tienes 50 crianzas en marcha: termina alguna antes de empezar otra.');
+    if (active >= 50) throw new ConflictException(tr('Tienes 50 crianzas en marcha: termina alguna antes de empezar otra.', 'You have 50 propagations under way: finish one before starting another.'));
     const cached = await this.prisma.propagationGuide.findUnique({
-      where: { speciesId_method: { speciesId: input.speciesId, method: input.method } },
+      where: { speciesId_method_language: { speciesId: input.speciesId, method: input.method, language: currentLang() } },
     });
     const guide = cached ? propagationGuideSchema.safeParse(cached.guide) : null;
-    if (!guide?.success) throw new ConflictException('La guía de esta especie aún no está lista. Espera a que se escriba y vuelve a intentarlo.');
+    if (!guide?.success) throw new ConflictException(
+        tr(
+          'La guía de esta especie aún no está lista. Espera a que se escriba y vuelve a intentarlo.',
+          'The guide for this species is not ready yet. Wait for it to be written and try again.',
+        ),
+      );
     const { today } = await this.garden.todayFor(userId);
     const startDay = input.startDay && input.startDay <= today ? input.startDay : today;
     const created = await this.prisma.propagation.create({
@@ -189,7 +210,7 @@ export class PropagationService {
   async detail(userId: string, id: string): Promise<PropagationDetail> {
     const p = await this.load(userId, id);
     const plan = parsePlan(p.plan);
-    if (!plan) throw new ConflictException('El plan de esta crianza está dañado.');
+    if (!plan) throw new ConflictException(tr('El plan de esta crianza está dañado.', 'This propagation plan is damaged.'));
     const { today, southern } = await this.garden.todayFor(userId);
     const logs = await this.prisma.propagationLog.findMany({
       where: { propagationId: id },
@@ -231,13 +252,13 @@ export class PropagationService {
   /** Pasar a la siguiente etapa (o volver a la anterior con back). */
   async advance(userId: string, id: string, input: { successCount?: number; back?: boolean }): Promise<PropagationDetail> {
     const p = await this.load(userId, id, true);
-    if (p.status !== 'active') throw new ConflictException('Esta crianza ya está terminada.');
+    if (p.status !== 'active') throw new ConflictException(tr('Esta crianza ya está terminada.', 'This propagation is already finished.'));
     const plan = parsePlan(p.plan)!;
     const { today } = await this.garden.todayFor(userId);
     const next = input.back ? p.stageIndex - 1 : p.stageIndex + 1;
-    if (next < 0) throw new BadRequestException('Ya está en la primera etapa.');
+    if (next < 0) throw new BadRequestException(tr('Ya está en la primera etapa.', 'It is already at the first stage.'));
     if (next >= plan.stages.length) {
-      throw new ConflictException('Es la última etapa: cuando esté lista, pásala a Mi jardín o márcala como terminada.');
+      throw new ConflictException(tr('Es la última etapa: cuando esté lista, pásala a Mi jardín o márcala como terminada.', 'This is the last stage: when it is ready, move it to My garden or mark it as finished.'));
     }
     await this.prisma.$transaction([
       this.prisma.propagation.update({
@@ -268,7 +289,7 @@ export class PropagationService {
     const p = await this.load(userId, id, true);
     const plan = parsePlan(p.plan)!;
     if (stageIndex !== p.stageIndex || !plan.stages[stageIndex]?.tasks[taskIndex]) {
-      throw new BadRequestException('Esa tarea no es de la etapa actual.');
+      throw new BadRequestException(tr('Esa tarea no es de la etapa actual.', 'That task is not part of the current stage.'));
     }
     const { today } = await this.garden.todayFor(userId);
     const done = parseDone(p.tasksDone);
@@ -296,8 +317,8 @@ export class PropagationService {
   async deleteLog(userId: string, id: string, logId: string): Promise<PropagationDetail> {
     await this.load(userId, id, true);
     const log = await this.prisma.propagationLog.findFirst({ where: { id: logId, propagationId: id } });
-    if (!log) throw new NotFoundException('Nota no encontrada');
-    if (log.kind !== 'note' || log.authorId !== userId) throw new ForbiddenException('Solo puedes borrar tus propias notas.');
+    if (!log) throw new NotFoundException(tr('Nota no encontrada', 'Note not found'));
+    if (log.kind !== 'note' || log.authorId !== userId) throw new ForbiddenException(tr('Solo puedes borrar tus propias notas.', 'You can only delete your own notes.'));
     await this.prisma.propagationLog.delete({ where: { id: logId } });
     await this.storage.remove(log.photoKeys);
     return this.detail(userId, id);
@@ -308,7 +329,7 @@ export class PropagationService {
     const p = await this.load(userId, id, true);
     if (input.plantId) {
       const plant = await this.prisma.userPlant.findFirst({ where: { id: input.plantId, gardenId: p.gardenId } });
-      if (!plant) throw new BadRequestException('Esa planta no está en el mismo jardín.');
+      if (!plant) throw new BadRequestException(tr('Esa planta no está en el mismo jardín.', 'That plant is not in the same garden.'));
     }
     await this.prisma.$transaction([
       this.prisma.propagation.update({
@@ -324,9 +345,9 @@ export class PropagationService {
           text:
             input.result === 'done'
               ? input.plantId
-                ? 'Ya es una planta: pasa a Mi jardín 🌱'
-                : 'Crianza terminada 🌱'
-              : `No salió${input.reason ? `: ${input.reason}` : ''}`,
+                ? tr('Ya es una planta: pasa a Mi jardín 🌱', "It's a plant now: moved to My garden 🌱")
+                : tr('Crianza terminada 🌱', 'Propagation finished 🌱')
+              : `${tr('No salió', "It didn't work out")}${input.reason ? `: ${input.reason}` : ''}`,
         },
       }),
     ]);

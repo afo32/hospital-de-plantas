@@ -1,8 +1,5 @@
-import { z } from 'zod';
-
-// Mensajes de validación de Zod en español para la app y el API.
-z.config(z.locales.es());
-
+// Idiomas (también configura los mensajes de validación de Zod en el idioma actual).
+export * from './i18n.js';
 export * from './catalog.js';
 export * from './schemas.js';
 export * from './species.js';

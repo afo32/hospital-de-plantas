@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet } from 'react-native';
 import { colors, space } from '@/theme/tokens';
@@ -21,8 +22,7 @@ export function WaitingCard({ title, messages }: { title: string; messages: stri
         {messages[i]}
       </AppText>
       <AppText variant="small" color={colors.barkSoft} center>
-        Suele tardar entre 15 y 40 segundos. No cierres esta pantalla.
-      </AppText>
+        {tr('Suele tardar entre 15 y 40 segundos. No cierres esta pantalla.', 'It usually takes 15 to 40 seconds. Don\'t close this screen.')}</AppText>
     </Card>
   );
 }

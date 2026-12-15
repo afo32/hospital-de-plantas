@@ -1,3 +1,4 @@
+import { currentLang } from '@hdp/shared';
 /**
  * Utilidades de fechas "de calendario" (YYYY-MM-DD) en la zona horaria del usuario.
  * Las tareas son por día, no por hora: regar "hoy" significa hoy en Madrid, no en UTC.
@@ -72,6 +73,21 @@ const MONTHS = [
   'noviembre',
   'diciembre',
 ];
+const MONTHS_EN = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
 export function monthName(month: number): string {
-  return MONTHS[(month - 1 + 12) % 12]!;
+  const i = (month - 1 + 12) % 12;
+  return currentLang() === 'en' ? MONTHS_EN[i]! : MONTHS[i]!;
 }

@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import {
   CARE_AREA_LABELS,
   type Diagnosis,
@@ -26,11 +27,11 @@ import { dateTimeLabel, shortDate } from '@/lib/dates';
 import { answerDiagnosis, deleteDiagnosis, getDiagnosis, setDiagnosisStatus } from '@/lib/health';
 import { colors, radius, space } from '@/theme/tokens';
 
-const THINKING = [
-  'Uniendo tus respuestas con lo que se ve en las fotos…',
-  'Descartando lo que no encaja…',
-  'Preparando el tratamiento paso a paso…',
-  'Midiendo dosis con la balanza del boticario…',
+const THINKING = () => [
+  tr('Uniendo tus respuestas con lo que se ve en las fotos…', 'Combining your answers with what the photos show…'),
+  tr('Descartando lo que no encaja…', 'Ruling out what doesn\'t fit…'),
+  tr('Preparando el tratamiento paso a paso…', 'Preparing the step-by-step treatment…'),
+  tr('Midiendo dosis con la balanza del boticario…', 'Measuring doses on the apothecary\'s scales…'),
 ];
 
 const LIKELIHOOD_TONE = { alta: 'berry', media: 'gold', baja: 'muted' } as const;
@@ -52,7 +53,7 @@ export default function DiagnosisScreen() {
       setD(await getDiagnosis(id));
       setError('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo cargar la revisión');
+      setError(err instanceof Error ? err.message : tr('No se pudo cargar la revisión', 'Couldn\'t load the health check'));
     }
   }, [id]);
 
@@ -76,7 +77,7 @@ export default function DiagnosisScreen() {
     try {
       setD(await answerDiagnosis(id, list));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo preparar el diagnóstico.');
+      setError(err instanceof Error ? err.message : tr('No se pudo preparar el diagnóstico.', 'Couldn\'t prepare the diagnosis.'));
     } finally {
       setThinking(false);
     }
@@ -88,7 +89,7 @@ export default function DiagnosisScreen() {
     try {
       setD(await setDiagnosisStatus(d.id, d.status === 'resolved' ? 'done' : 'resolved'));
     } catch (err) {
-      Alert.alert('No se pudo guardar', err instanceof Error ? err.message : 'Inténtalo de nuevo.');
+      Alert.alert(tr('No se pudo guardar', 'Couldn\'t save'), err instanceof Error ? err.message : tr('Inténtalo de nuevo.', 'Try again.'));
     } finally {
       setBusy(false);
     }
@@ -100,9 +101,9 @@ export default function DiagnosisScreen() {
       router.back();
     };
     if (Platform.OS === 'web') return void go();
-    Alert.alert('Borrar revisión', 'Se borrarán sus fotos y el diagnóstico.', [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Borrar', style: 'destructive', onPress: () => void go() },
+    Alert.alert(tr('Borrar revisión', 'Delete health check'), tr('Se borrarán sus fotos y el diagnóstico.', 'Its photos and diagnosis will be deleted.'), [
+      { text: tr('Cancelar', 'Cancel'), style: 'cancel' },
+      { text: tr('Borrar', 'Delete'), style: 'destructive', onPress: () => void go() },
     ]);
   };
 
@@ -111,13 +112,13 @@ export default function DiagnosisScreen() {
   if (!d) {
     return (
       <View style={styles.center}>
-        <Stack.Screen options={{ title: 'Salud' }} />
+        <Stack.Screen options={{ title: tr('Salud', 'Health') }} />
         {error ? (
           <>
             <AppText color={colors.berry} center>
               {error}
             </AppText>
-            <Button label="Reintentar" onPress={load} />
+            <Button label={tr('Reintentar', 'Retry')} onPress={load} />
           </>
         ) : (
           <ActivityIndicator color={colors.moss} size="large" />
@@ -129,8 +130,8 @@ export default function DiagnosisScreen() {
   if (thinking) {
     return (
       <View style={[styles.screen, styles.content]}>
-        <Stack.Screen options={{ title: 'Diagnosticando…' }} />
-        <WaitingCard title="Preparando el diagnóstico" messages={THINKING} />
+        <Stack.Screen options={{ title: tr('Diagnosticando…', 'Diagnosing…') }} />
+        <WaitingCard title={tr('Preparando el diagnóstico', 'Preparing the diagnosis')} messages={THINKING()} />
       </View>
     );
   }
@@ -140,7 +141,7 @@ export default function DiagnosisScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ title: d.result ? 'Diagnóstico' : 'Unas preguntas' }} />
+      <Stack.Screen options={{ title: d.result ? tr('Diagnóstico', 'Diagnosis') : tr('Unas preguntas', 'A few questions') }} />
       <AppText variant="label" color={colors.gold}>
         {dateTimeLabel(d.createdAt)}
       </AppText>
@@ -153,44 +154,41 @@ export default function DiagnosisScreen() {
 
       {t && !t.isPlant ? (
         <>
-          <Banner tone="warning" title="No veo ninguna planta en las fotos">
+          <Banner tone="warning" title={tr('No veo ninguna planta en las fotos', 'I can\'t see a plant in the photos')}>
             <AppText variant="small" color={colors.berry}>
               {t.observations}
             </AppText>
             <AppText variant="small" color={colors.berry}>
-              No se ha gastado ninguna de tus revisiones de hoy.
-            </AppText>
+              {tr('No se ha gastado ninguna de tus revisiones de hoy.', 'None of today\'s checks has been used.')}</AppText>
           </Banner>
-          <Button label="Probar con otras fotos" onPress={again} />
-          <Button label="Borrar" variant="danger" onPress={remove} />
+          <Button label={tr('Probar con otras fotos', 'Try other photos')} onPress={again} />
+          <Button label={tr('Borrar', 'Delete')} variant="danger" onPress={remove} />
         </>
       ) : d.status === 'questions' && t ? (
         <>
           {t.photoQuality === 'poor' && t.photoTip ? (
-            <Banner tone="info" title="Las fotos no se ven del todo bien">
+            <Banner tone="info" title={tr('Las fotos no se ven del todo bien', 'The photos aren\'t very clear')}>
               <AppText variant="small">{t.photoTip}</AppText>
             </Banner>
           ) : null}
 
           <Card style={styles.block}>
             <AppText variant="heading" color={colors.mossDeep}>
-              Lo que veo
-            </AppText>
+              {tr('Lo que veo', 'What I see')}</AppText>
             <AppText>{t.observations}</AppText>
           </Card>
 
           {t.hypotheses.length ? (
             <Card style={styles.block}>
               <AppText variant="heading" color={colors.mossDeep}>
-                Lo que podría ser
-              </AppText>
+                {tr('Lo que podría ser', 'What it could be')}</AppText>
               {t.hypotheses.map((h) => (
                 <View key={h.name} style={styles.hypo}>
                   <View style={styles.hypoTitle}>
                     <AppText variant="bodyStrong" style={styles.flex}>
                       {h.name}
                     </AppText>
-                    <Chip label={`Probabilidad ${h.likelihood}`} tone={LIKELIHOOD_TONE[h.likelihood]} />
+                    <Chip label={tr(`Probabilidad ${h.likelihood}`, `Likelihood: ${h.likelihood}`)} tone={LIKELIHOOD_TONE[h.likelihood]} />
                   </View>
                   <AppText variant="small" color={colors.barkSoft}>
                     {h.why}
@@ -202,8 +200,7 @@ export default function DiagnosisScreen() {
 
           <VineDivider />
           <AppText variant="title" color={colors.mossDeep}>
-            Para afinar, cuéntame:
-          </AppText>
+            {tr('Para afinar, cuéntame:', 'To narrow it down, tell me:')}</AppText>
           {t.questions.map((q, i) => (
             <Card key={q.id} style={styles.block}>
               <AppText variant="bodyStrong" color={colors.mossDeep}>
@@ -216,7 +213,7 @@ export default function DiagnosisScreen() {
               ) : null}
               {q.kind === 'text' ? (
                 <TextField
-                  label="Tu respuesta"
+                  label={tr('Tu respuesta', 'Your answer')}
                   value={typeof answers[q.id] === 'string' ? (answers[q.id] as string) : ''}
                   onChangeText={(v) => setAnswer(q, v)}
                   multiline
@@ -233,16 +230,15 @@ export default function DiagnosisScreen() {
           ))}
 
           {error ? (
-            <Banner tone="warning" title="No se pudo preparar el diagnóstico">
+            <Banner tone="warning" title={tr('No se pudo preparar el diagnóstico', 'Couldn\'t prepare the diagnosis')}>
               <AppText variant="small" color={colors.berry}>
                 {error}
               </AppText>
             </Banner>
           ) : null}
-          <Button label="Ver el diagnóstico" onPress={submit} />
+          <Button label={tr('Ver el diagnóstico', 'See the diagnosis')} onPress={submit} />
           <AppText variant="small" color={colors.barkSoft} center>
-            Puedes dejar alguna sin responder, pero cuantas más contestes, más preciso será.
-            {leftToday !== null && !Number.isNaN(leftToday) ? ` Te quedan ${leftToday} revisiones hoy.` : ''}
+            {tr('Puedes dejar alguna sin responder, pero cuantas más contestes, más preciso será.', 'You can leave some unanswered, but the more you answer, the more accurate it will be.')}{leftToday !== null && !Number.isNaN(leftToday) ? tr(` Te quedan ${leftToday} revisiones hoy.`, ` You have ${leftToday} checks left today.`) : ''}
           </AppText>
         </>
       ) : d.result ? (
@@ -252,13 +248,13 @@ export default function DiagnosisScreen() {
       {d.result ? (
         <View style={styles.actions}>
           <Button
-            label={d.status === 'resolved' ? 'Volver a "en tratamiento"' : '¡Ya está curada!'}
+            label={d.status === 'resolved' ? tr('Volver a "en tratamiento"', 'Back to “in treatment”') : tr('¡Ya está curada!', 'It\'s cured!')}
             variant={d.status === 'resolved' ? 'outline' : 'primary'}
             onPress={toggleResolved}
             loading={busy}
           />
-          <Button label="Hacer una revisión nueva" variant="outline" onPress={again} />
-          <Button label="Borrar esta revisión" variant="danger" onPress={remove} />
+          <Button label={tr('Hacer una revisión nueva', 'Run a new check')} variant="outline" onPress={again} />
+          <Button label={tr('Borrar esta revisión', 'Delete this check')} variant="danger" onPress={remove} />
         </View>
       ) : null}
 
@@ -272,10 +268,9 @@ function ResultView({ d, result: r }: { d: Diagnosis; result: DiagnosisResult })
   return (
     <>
       {d.status === 'resolved' ? (
-        <Banner tone="success" title="Marcada como curada 🌿">
+        <Banner tone="success" title={tr('Marcada como curada 🌿', 'Marked as cured 🌿')}>
           <AppText variant="small" color={colors.mossDeep}>
-            Sigue con los cambios de cuidados para que no vuelva a pasar.
-          </AppText>
+            {tr('Sigue con los cambios de cuidados para que no vuelva a pasar.', 'Keep up the care changes so it doesn\'t happen again.')}</AppText>
         </Banner>
       ) : null}
 
@@ -285,8 +280,8 @@ function ResultView({ d, result: r }: { d: Diagnosis; result: DiagnosisResult })
         </AppText>
         <View style={styles.chips}>
           <SeverityChip severity={r.severity} />
-          <Chip label={`Seguridad ${r.confidence}`} tone="muted" />
-          {r.contagious ? <Chip label="Contagioso: sepárala" tone="berry" /> : null}
+          <Chip label={tr(`Seguridad ${r.confidence}`, `Confidence: ${r.confidence}`)} tone="muted" />
+          {r.contagious ? <Chip label={tr('Contagioso: sepárala', 'Contagious: keep it apart')} tone="berry" /> : null}
         </View>
         <AppText>{r.summary}</AppText>
       </View>
@@ -294,8 +289,7 @@ function ResultView({ d, result: r }: { d: Diagnosis; result: DiagnosisResult })
       {r.causes.length ? (
         <Card style={styles.block}>
           <AppText variant="heading" color={colors.mossDeep}>
-            Por qué le pasa
-          </AppText>
+            {tr('Por qué le pasa', 'Why it\'s happening')}</AppText>
           {r.causes.map((c) => (
             <View key={c.name} style={styles.item}>
               <AppText variant="bodyStrong">{c.name}</AppText>
@@ -310,8 +304,7 @@ function ResultView({ d, result: r }: { d: Diagnosis; result: DiagnosisResult })
       {r.steps.length ? (
         <Card style={styles.block}>
           <AppText variant="heading" color={colors.mossDeep}>
-            Tratamiento paso a paso
-          </AppText>
+            {tr('Tratamiento paso a paso', 'Step-by-step treatment')}</AppText>
           {r.steps.map((s, i) => (
             <View key={`${i}-${s.title}`} style={styles.step}>
               <View style={styles.stepNumber}>
@@ -334,8 +327,7 @@ function ResultView({ d, result: r }: { d: Diagnosis; result: DiagnosisResult })
       {r.careChanges.length ? (
         <Card style={styles.block}>
           <AppText variant="heading" color={colors.mossDeep}>
-            Cambia esto en sus cuidados
-          </AppText>
+            {tr('Cambia esto en sus cuidados', 'Change this in its care')}</AppText>
           {r.careChanges.map((c, i) => (
             <View key={i} style={styles.item}>
               <AppText variant="label" color={colors.gold}>
@@ -350,8 +342,7 @@ function ResultView({ d, result: r }: { d: Diagnosis; result: DiagnosisResult })
       {r.avoid.length ? (
         <Card style={styles.block}>
           <AppText variant="heading" color={colors.berry}>
-            Evita
-          </AppText>
+            {tr('Evita', 'Avoid')}</AppText>
           {r.avoid.map((a) => (
             <AppText key={a}>✗ {a}</AppText>
           ))}
@@ -360,23 +351,22 @@ function ResultView({ d, result: r }: { d: Diagnosis; result: DiagnosisResult })
 
       <Card style={styles.block}>
         <AppText variant="heading" color={colors.mossDeep}>
-          Seguimiento
-        </AppText>
-        {r.recoveryDays ? <AppText>Deberías ver mejoría en unos {r.recoveryDays} días.</AppText> : null}
+          {tr('Seguimiento', 'Follow-up')}</AppText>
+        {r.recoveryDays ? <AppText>{tr('Deberías ver mejoría en unos ', 'You should see improvement in about ')}{r.recoveryDays} {tr(' días.', ' days.')}</AppText> : null}
         {d.followUpDay && d.status !== 'resolved' ? (
           <AppText>
-            Te avisaré para revisarla el <AppText variant="bodyStrong">{shortDate(d.followUpDay)}</AppText>.
+            {tr('Te avisaré para revisarla el ', 'I\'ll remind you to check it on ')}<AppText variant="bodyStrong">{shortDate(d.followUpDay)}</AppText>.
           </AppText>
         ) : null}
         <AppText variant="small" color={colors.barkSoft}>
-          Si no mejora: {r.whenToWorry}
+          {tr('Si no mejora: ', 'If it doesn\'t improve: ')}{r.whenToWorry}
         </AppText>
       </Card>
 
-      <ReportLink target={{ targetType: 'diagnosis', targetId: d.id }} label="Informar de un problema con este diagnóstico" />
+      <ReportLink target={{ targetType: 'diagnosis', targetId: d.id }} label={tr('Informar de un problema con este diagnóstico', 'Report a problem with this diagnosis')} />
 
       {t ? (
-        <Collapsible title="Lo que vi y lo que respondiste">
+        <Collapsible title={tr('Lo que vi y lo que respondiste', 'What I saw and what you answered')}>
           <AppText>{t.observations}</AppText>
           {t.questions.map((q) => {
             const a = d.answers.find((x) => x.questionId === q.id)?.value;
@@ -385,7 +375,7 @@ function ResultView({ d, result: r }: { d: Diagnosis; result: DiagnosisResult })
                 <AppText variant="small" color={colors.barkSoft}>
                   {q.text}
                 </AppText>
-                <AppText variant="bodyStrong">{Array.isArray(a) ? a.join(', ') : a || 'Sin responder'}</AppText>
+                <AppText variant="bodyStrong">{Array.isArray(a) ? a.join(', ') : a || tr('Sin responder', 'Unanswered')}</AppText>
               </View>
             );
           })}

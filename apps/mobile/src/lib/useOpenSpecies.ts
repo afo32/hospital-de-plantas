@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import type { SpeciesSummary } from '@hdp/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -15,7 +16,7 @@ export function useOpenSpecies() {
       const id = await resolveSpecies(s);
       router.push({ pathname: '/species/[id]', params: { id } });
     } catch (err) {
-      Alert.alert('No se pudo abrir la ficha', err instanceof Error ? err.message : 'Inténtalo de nuevo.');
+      Alert.alert(tr('No se pudo abrir la ficha', 'Couldn\'t open the profile'), err instanceof Error ? err.message : tr('Inténtalo de nuevo.', 'Try again.'));
     } finally {
       setOpening(null);
     }

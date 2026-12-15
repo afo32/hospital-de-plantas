@@ -1,3 +1,4 @@
+import { withLang } from '../common/lang.js';
 import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import { Expo, type ExpoPushMessage } from 'expo-server-sdk';
 import { env } from '../config/env.js';
@@ -99,21 +100,29 @@ export class PushService implements OnModuleDestroy {
         userId: { not: batch.actorId },
         user: { notifyGarden: true, memberships: { some: { gardenId: batch.gardenId } } },
       },
-      select: { token: true },
+      select: { token: true, user: { select: { language: true } } },
     });
     if (!tokens.length) return 0;
 
-    const msg = buildGardenMessage(batch);
+    // Cada persona recibe el aviso en su idioma.
+    const byLang = new Map<string, ReturnType<typeof buildGardenMessage>>();
+    const messageFor = (lang: string) => {
+      if (!byLang.has(lang)) byLang.set(lang, withLang(lang, () => buildGardenMessage(batch)));
+      return byLang.get(lang)!;
+    };
     const messages: ExpoPushMessage[] = tokens
       .filter((t) => Expo.isExpoPushToken(t.token))
-      .map((t) => ({
-        to: t.token,
-        title: msg.title,
-        body: msg.body,
-        sound: 'default',
-        channelId: 'jardin',
-        data: { type: 'garden', gardenId: batch.gardenId, plantId: msg.plantId },
-      }));
+      .map((t) => {
+        const msg = messageFor(t.user.language);
+        return {
+          to: t.token,
+          title: msg.title,
+          body: msg.body,
+          sound: 'default',
+          channelId: 'jardin',
+          data: { type: 'garden', gardenId: batch.gardenId, plantId: msg.plantId },
+        };
+      });
     return this.send(messages);
   }
 

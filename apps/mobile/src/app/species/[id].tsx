@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { DIFFICULTY_LEVELS, labelOf, PLANT_CATEGORIES, type SpeciesDetail } from '@hdp/shared';
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -29,7 +30,7 @@ export default function SpeciesScreen() {
         setDetail(await getSpeciesDetail(id, retry));
         setError('');
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'No se pudo cargar la ficha');
+        setError(err instanceof Error ? err.message : tr('No se pudo cargar la ficha', 'Couldn\'t load the profile'));
       }
     },
     [id],
@@ -43,7 +44,7 @@ export default function SpeciesScreen() {
   useEffect(() => {
     if (detail?.profileStatus !== 'generating') return;
     if (Date.now() - startedAt.current > MAX_WAIT_MS) {
-      setError('La ficha está tardando más de lo normal. Vuelve en un rato.');
+      setError(tr('La ficha está tardando más de lo normal. Vuelve en un rato.', 'The profile is taking longer than usual. Come back in a while.'));
       return;
     }
     const t = setTimeout(() => void load(), POLL_MS);
@@ -58,7 +59,7 @@ export default function SpeciesScreen() {
             <AppText color={colors.berry} center>
               {error}
             </AppText>
-            <Button label="Reintentar" onPress={() => load()} />
+            <Button label={tr('Reintentar', 'Retry')} onPress={() => load()} />
           </>
         ) : (
           <ActivityIndicator color={colors.moss} size="large" />
@@ -78,8 +79,7 @@ export default function SpeciesScreen() {
         <View>
           <Image source={{ uri: species.imageUrl }} style={styles.hero} contentFit="cover" transition={250} />
           <AppText variant="small" color={colors.barkSoft} style={styles.credit}>
-            Foto: Wikipedia / Pl@ntNet
-          </AppText>
+            {tr('Foto: Wikipedia / Pl@ntNet', 'Photo: Wikipedia / Pl@ntNet')}</AppText>
         </View>
       ) : (
         <View style={[styles.hero, styles.heroEmpty]}>
@@ -97,27 +97,27 @@ export default function SpeciesScreen() {
         </AppText>
         {species.commonNames.length > 1 ? (
           <AppText variant="small" color={colors.barkSoft}>
-            También: {species.commonNames.slice(1).join(', ')}
+            {tr('También: ', 'Also: ')}{species.commonNames.slice(1).join(', ')}
           </AppText>
         ) : null}
         <View style={styles.tags}>
           {species.category ? <Tag text={labelOf(PLANT_CATEGORIES, species.category)} /> : null}
           {profile ? (
-            <Tag text={`Cuidado ${labelOf(DIFFICULTY_LEVELS, profile.difficulty).toLowerCase()}`} strong />
+            <Tag text={tr(`Cuidado ${labelOf(DIFFICULTY_LEVELS, profile.difficulty).toLowerCase()}`, `${labelOf(DIFFICULTY_LEVELS, profile.difficulty)} care`)} strong />
           ) : null}
         </View>
         <VineDivider />
       </View>
 
       <Button
-        label={detail.profileStatus === 'ready' ? 'Añadir a mi jardín' : 'Añadir a mi jardín (esperando la ficha…)'}
+        label={detail.profileStatus === 'ready' ? tr('Añadir a mi jardín', 'Add to my garden') : tr('Añadir a mi jardín (esperando la ficha…)', 'Add to my garden (waiting for the profile…)')}
         disabled={detail.profileStatus !== 'ready'}
         onPress={() =>
           router.push({ pathname: '/plant-setup/[speciesId]', params: { speciesId: species.id, name: title } })
         }
       />
       <Button
-        label="Criarla desde semilla o esqueje"
+        label={tr('Criarla desde semilla o esqueje', 'Grow it from seed or a cutting')}
         variant="outline"
         onPress={() => router.push({ pathname: '/crianza/nueva', params: { speciesId: species.id, name: title } })}
       />
@@ -126,19 +126,16 @@ export default function SpeciesScreen() {
         <Card style={styles.generating}>
           <ActivityIndicator color={colors.moss} />
           <AppText variant="heading" color={colors.mossDeep} center>
-            El herbolario está escribiendo la ficha…
-          </AppText>
+            {tr('El herbolario está escribiendo la ficha…', 'The herbalist is writing the profile…')}</AppText>
           <AppText color={colors.barkSoft} center>
-            La primera vez que alguien abre una especie se prepara su ficha completa. Tarda alrededor de un minuto y
-            queda guardada para siempre.
-          </AppText>
+            {tr('La primera vez que alguien abre una especie se prepara su ficha completa. Tarda alrededor de un minuto y queda guardada para siempre.', 'The first time anyone opens a species, its full profile is prepared. It takes about a minute and is saved for good.')}</AppText>
         </Card>
       ) : null}
 
       {detail.profileStatus === 'failed' || detail.profileStatus === 'unavailable' ? (
         <Card>
-          <EmptyState title="Ficha no disponible" message={detail.message ?? 'No se pudo preparar la ficha.'} />
-          {detail.profileStatus === 'failed' ? <Button label="Reintentar" onPress={() => load(true)} /> : null}
+          <EmptyState title={tr('Ficha no disponible', 'Profile unavailable')} message={detail.message ?? tr('No se pudo preparar la ficha.', 'Couldn\'t prepare the profile.')} />
+          {detail.profileStatus === 'failed' ? <Button label={tr('Reintentar', 'Retry')} onPress={() => load(true)} /> : null}
         </Card>
       ) : null}
 

@@ -104,3 +104,13 @@ async function askPlainJson<S extends z.ZodType>(
   if (start === -1 || end === -1) throw new Error('La respuesta no contiene JSON');
   return opts.schema.parse(JSON.parse(raw.slice(start, end + 1)));
 }
+
+/**
+ * Instrucción de idioma para añadir al final del prompt de sistema.
+ * Los prompts están escritos en español; en inglés se pide la salida en inglés.
+ */
+export function languageRule(lang: 'es' | 'en'): string {
+  return lang === 'en'
+    ? '\n\nIMPORTANT — LANGUAGE: write EVERY text field of your answer in clear British English, addressing the reader as "you", even though these instructions are in Spanish. Use metric units (cm, ml, °C). Keep enum values and identifiers exactly as defined in the schema.'
+    : '\n\nIdioma: escribe todos los textos en español de España, tuteando.';
+}

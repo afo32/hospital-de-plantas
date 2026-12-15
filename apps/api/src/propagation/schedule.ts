@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { type PropagationGuide, propagationGuideSchema } from '@hdp/shared';
 import { addDays, diffDays } from '../common/days.js';
 
@@ -69,7 +70,7 @@ export function reminderDays(
   // Aviso para revisar si ya toca pasar de etapa.
   const review = addDays(input.stageStartDay, stage.maxDays);
   if (review >= today && review <= to && input.stageIndex < input.plan.stages.length - 1) {
-    add(review, `revisa si ya está lista para la siguiente etapa`);
+    add(review, tr('revisa si ya está lista para la siguiente etapa', 'check whether it is ready for the next stage'));
   }
 
   return new Map([...out.entries()].map(([day, tasks]) => [day, `${input.name}: ${[...new Set(tasks)].join(', ')}`]));

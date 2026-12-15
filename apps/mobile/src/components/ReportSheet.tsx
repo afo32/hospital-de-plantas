@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { type CreateReportInput, REPORT_REASONS } from '@hdp/shared';
 import { useEffect, useState } from 'react';
 import { Alert, Modal, Pressable, StyleSheet, View } from 'react-native';
@@ -12,7 +13,7 @@ import { TextField } from './TextField';
 type Target = Pick<CreateReportInput, 'targetType' | 'targetId'>;
 
 /** Enlace discreto "Informar de un problema" + hoja para contar qué pasa con el contenido de IA. */
-export function ReportLink({ target, label = 'Informar de un problema con este contenido' }: { target: Target; label?: string }) {
+export function ReportLink({ target, label = tr('Informar de un problema con este contenido', 'Report a problem with this content') }: { target: Target; label?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -43,9 +44,9 @@ function ReportSheet({ target, onClose }: { target: Target | null; onClose: () =
     try {
       await reportContent({ ...target, reason, details: details.trim() || undefined });
       onClose();
-      Alert.alert('Gracias', 'Lo revisaremos para corregirlo.');
+      Alert.alert(tr('Gracias', 'Thanks'), tr('Lo revisaremos para corregirlo.', 'We\'ll review it and fix it.'));
     } catch (err) {
-      Alert.alert('No se pudo enviar', err instanceof Error ? err.message : 'Inténtalo de nuevo.');
+      Alert.alert(tr('No se pudo enviar', 'Couldn\'t send'), err instanceof Error ? err.message : tr('Inténtalo de nuevo.', 'Try again.'));
     } finally {
       setSending(false);
     }
@@ -53,26 +54,24 @@ function ReportSheet({ target, onClose }: { target: Target | null; onClose: () =
 
   return (
     <Modal visible={!!target} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Cerrar" />
+      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={tr('Cerrar', 'Close')} />
       <SafeAreaView edges={['bottom']} style={styles.sheet}>
         <View style={styles.handle} />
         <AppText variant="heading" color={colors.mossDeep}>
-          ¿Qué problema tiene?
-        </AppText>
+          {tr('¿Qué problema tiene?', 'What\'s wrong with it?')}</AppText>
         <AppText variant="small" color={colors.barkSoft}>
-          Este texto lo ha escrito una inteligencia artificial y puede equivocarse. Cuéntanos qué está mal.
-        </AppText>
+          {tr('Este texto lo ha escrito una inteligencia artificial y puede equivocarse. Cuéntanos qué está mal.', 'This text was written by an artificial intelligence and may be wrong. Tell us what\'s incorrect.')}</AppText>
         <OptionList options={REPORT_REASONS} value={reason} onChange={setReason} />
         <TextField
-          label="Detalles (opcional)"
+          label={tr('Detalles (opcional)', 'Details (optional)')}
           value={details}
           onChangeText={setDetails}
           multiline
           maxLength={1000}
-          placeholder="Por ejemplo: dice que no es tóxica para gatos y sí lo es"
+          placeholder={tr('Por ejemplo: dice que no es tóxica para gatos y sí lo es', 'For example: it says it\'s not toxic to cats but it is')}
         />
-        <Button label="Enviar" onPress={send} disabled={!reason} loading={sending} />
-        <Button label="Cancelar" variant="ghost" onPress={onClose} />
+        <Button label={tr('Enviar', 'Send')} onPress={send} disabled={!reason} loading={sending} />
+        <Button label={tr('Cancelar', 'Cancel')} variant="ghost" onPress={onClose} />
       </SafeAreaView>
     </Modal>
   );

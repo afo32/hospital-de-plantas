@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import {
   LIGHT_ARTIFICIAL,
   LIGHT_DISTANCES,
@@ -44,24 +45,19 @@ export function LightAdviceCard(props: Props) {
     <View style={styles.wrap}>
       <Card style={styles.card}>
         <AppText variant="heading" color={colors.mossDeep}>
-          Cuéntame dónde está
-        </AppText>
+          {tr('Cuéntame dónde está', 'Tell me where it is')}</AppText>
         <AppText variant="label" color={colors.gold}>
-          ¿HACIA DÓNDE MIRA LA VENTANA MÁS CERCANA?
-        </AppText>
+          {tr('¿HACIA DÓNDE MIRA LA VENTANA MÁS CERCANA?', 'WHICH WAY DOES THE NEAREST WINDOW FACE?')}</AppText>
         <AppText variant="small" color={colors.barkSoft}>
-          Es hacia donde miras al asomarte. La brújula del móvil te lo dice.
-        </AppText>
+          {tr('Es hacia donde miras al asomarte. La brújula del móvil te lo dice.', 'It\'s the direction you face when you look out. Your phone\'s compass will tell you.')}</AppText>
         <ChipGroup options={LIGHT_WINDOWS} value={win} onChange={setWin} />
         {win !== 'none' ? (
           <>
             <AppText variant="label" color={colors.gold}>
-              ¿A QUÉ DISTANCIA DE LA VENTANA?
-            </AppText>
+              {tr('¿A QUÉ DISTANCIA DE LA VENTANA?', 'HOW FAR FROM THE WINDOW?')}</AppText>
             <ChipGroup options={LIGHT_DISTANCES} value={distance} onChange={setDistance} />
             <AppText variant="label" color={colors.gold}>
-              ¿HAY ALGO QUE TAPE LA LUZ? (PUEDES MARCAR VARIAS)
-            </AppText>
+              {tr('¿HAY ALGO QUE TAPE LA LUZ? (PUEDES MARCAR VARIAS)', 'IS ANYTHING BLOCKING THE LIGHT? (TICK ALL THAT APPLY)')}</AppText>
             <ChipGroup
               options={LIGHT_FILTERS}
               value={filters}
@@ -70,10 +66,9 @@ export function LightAdviceCard(props: Props) {
           </>
         ) : null}
         <AppText variant="label" color={colors.gold}>
-          ¿TIENE LUZ ARTIFICIAL CERCA?
-        </AppText>
+          {tr('¿TIENE LUZ ARTIFICIAL CERCA?', 'IS THERE ARTIFICIAL LIGHT NEARBY?')}</AppText>
         <ChipGroup options={LIGHT_ARTIFICIAL} value={artificial} onChange={setArtificial} />
-        <Button label="Ver recomendaciones" onPress={show} disabled={!ready} />
+        <Button label={tr('Ver recomendaciones', 'See recommendations')} onPress={show} disabled={!ready} />
       </Card>
 
       {advice ? (
@@ -97,8 +92,7 @@ export function LightAdviceCard(props: Props) {
             </View>
           ))}
           <AppText variant="label" color={colors.gold}>
-            SU SITIO IDEAL
-          </AppText>
+            {tr('SU SITIO IDEAL', 'ITS IDEAL SPOT')}</AppText>
           <AppText>{advice.idealPlace}</AppText>
           <AppText variant="small" color={colors.barkSoft}>
             {advice.signs}

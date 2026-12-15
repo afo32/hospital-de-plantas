@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { gardenLabel, type GardenSummary, ROLE_LABELS } from '@hdp/shared';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -25,7 +26,7 @@ export default function GardensScreen() {
       setGardens(await getGardens());
       setError('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudieron cargar tus jardines');
+      setError(err instanceof Error ? err.message : tr('No se pudieron cargar tus jardines', 'Couldn\'t load your gardens'));
     }
   }, []);
 
@@ -44,7 +45,7 @@ export default function GardensScreen() {
       setName('');
       router.replace({ pathname: '/gardens/[id]', params: { id: g.id } });
     } catch (err) {
-      Alert.alert('No se pudo crear', err instanceof Error ? err.message : 'Inténtalo de nuevo.');
+      Alert.alert(tr('No se pudo crear', 'Couldn\'t create it'), err instanceof Error ? err.message : tr('Inténtalo de nuevo.', 'Try again.'));
     } finally {
       setSaving(false);
     }
@@ -58,9 +59,7 @@ export default function GardensScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <AppText color={colors.barkSoft}>
-        Comparte un jardín con tu familia o con quien te riegue las plantas en vacaciones: todos veréis las mismas
-        plantas y quién ha regado.
-      </AppText>
+        {tr('Comparte un jardín con tu familia o con quien te riegue las plantas en vacaciones: todos veréis las mismas plantas y quién ha regado.', 'Share a garden with your family or whoever waters your plants on holiday: you\'ll all see the same plants and who has watered.')}</AppText>
 
       {error ? (
         <AppText color={colors.berry}>{error}</AppText>
@@ -88,39 +87,37 @@ export default function GardensScreen() {
               </AppText>
               {active ? (
                 <AppText variant="label" color={colors.moss}>
-                  ✓ Es el que ves en Mi jardín
-                </AppText>
+                  {tr('✓ Es el que ves en Mi jardín', '✓ This is the one you see in My garden')}</AppText>
               ) : (
-                <Button label="Ver en Mi jardín" variant="outline" onPress={() => void use(g)} />
+                <Button label={tr('Ver en Mi jardín', 'See in My garden')} variant="outline" onPress={() => void use(g)} />
               )}
             </Card>
           );
         })
       )}
 
-      <Button label="Crear otro jardín" onPress={() => setCreating(true)} />
-      <Button label="Unirme con un código" variant="outline" onPress={() => router.push('/unirse')} />
+      <Button label={tr('Crear otro jardín', 'Create another garden')} onPress={() => setCreating(true)} />
+      <Button label={tr('Unirme con un código', 'Join with a code')} variant="outline" onPress={() => router.push('/unirse')} />
 
       <Modal visible={creating} transparent animationType="fade" onRequestClose={() => setCreating(false)}>
         <View style={styles.backdrop}>
           <Card style={styles.modal}>
             <AppText variant="heading" color={colors.mossDeep}>
-              Nuevo jardín
-            </AppText>
+              {tr('Nuevo jardín', 'New garden')}</AppText>
             <TextField
-              label="Nombre"
+              label={tr('Nombre', 'Name')}
               value={name}
               onChangeText={setName}
-              placeholder="Casa del pueblo, Balcón, Oficina…"
+              placeholder={tr('Casa del pueblo, Balcón, Oficina…', 'Country house, Balcony, Office…')}
               maxLength={40}
               autoFocus
             />
             <View style={styles.row}>
               <View style={styles.flex}>
-                <Button label="Cancelar" variant="ghost" onPress={() => setCreating(false)} />
+                <Button label={tr('Cancelar', 'Cancel')} variant="ghost" onPress={() => setCreating(false)} />
               </View>
               <View style={styles.flex}>
-                <Button label="Crear" onPress={create} loading={saving} disabled={!name.trim()} />
+                <Button label={tr('Crear', 'Create')} onPress={create} loading={saving} disabled={!name.trim()} />
               </View>
             </View>
           </Card>

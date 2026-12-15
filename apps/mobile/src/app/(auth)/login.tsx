@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { loginSchema } from '@hdp/shared';
 import { Link } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -44,14 +45,14 @@ export default function LoginScreen() {
 
   return (
     <AuthScreen>
-      <AuthHeader title="Hospital de Plantas" subtitle="Bienvenido de nuevo al jardín" />
+      <AuthHeader title="Hospital de Plantas" subtitle={tr('Bienvenido de nuevo al jardín', 'Welcome back to the garden')} />
 
       <TextField
         label="Email"
         value={email}
         onChangeText={setEmail}
         error={errors.email}
-        placeholder="tu@email.com"
+        placeholder={tr('tu@email.com', 'you@email.com')}
         keyboardType="email-address"
         autoCapitalize="none"
         autoComplete="email"
@@ -61,7 +62,7 @@ export default function LoginScreen() {
       />
       <TextField
         ref={passwordRef}
-        label="Contraseña"
+        label={tr('Contraseña', 'Password')}
         value={password}
         onChangeText={setPassword}
         error={errors.password}
@@ -78,16 +79,15 @@ export default function LoginScreen() {
         </AppText>
       ) : null}
 
-      <Button label="Entrar" onPress={submit} loading={loading} />
+      <Button label={tr('Entrar', 'Sign in')} onPress={submit} loading={loading} />
 
       <GoogleSection onError={setGeneral} />
 
       <View style={styles.footer}>
-        <AppText color={colors.barkSoft}>¿Aún no tienes cuenta?</AppText>
+        <AppText color={colors.barkSoft}>{tr('¿Aún no tienes cuenta?', 'Don\'t have an account?')}</AppText>
         <Link href="/register" replace>
           <AppText variant="bodyStrong" color={colors.moss}>
-            Crea tu jardín
-          </AppText>
+            {tr('Crea tu jardín', 'Create your garden')}</AppText>
         </Link>
       </View>
     </AuthScreen>

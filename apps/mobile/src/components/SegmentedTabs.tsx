@@ -1,3 +1,4 @@
+import { loc } from '@hdp/shared';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { colors, radius, space } from '@/theme/tokens';
 import { AppText } from './AppText';
@@ -23,7 +24,7 @@ export function SegmentedTabs<T extends string>({ options, value, onChange }: Pr
             style={[styles.tab, active && styles.active]}
           >
             <AppText variant="label" color={active ? colors.vellum : colors.barkSoft}>
-              {opt.label}
+              {loc(opt)}
             </AppText>
           </Pressable>
         );

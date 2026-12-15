@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { weatherLabel, type Weather } from '@hdp/shared';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { colors, radius, space } from '@/theme/tokens';
@@ -14,12 +15,12 @@ export function WeatherStrip({ weather, onPress }: { weather: Weather; onPress?:
       <View style={styles.flex}>
         <AppText variant="bodyStrong">
           {weather.place ? `${weather.place} · ` : ''}
-          {Math.round(weather.current.tempC)} °C · {weatherLabel(weather.current.weatherCode)}
+          {Math.round(weather.current.tempC)} {tr(' °C · ', ' °C · ')}{weatherLabel(weather.current.weatherCode)}
         </AppText>
         {today ? (
           <AppText variant="small" color={colors.barkSoft}>
-            Hoy máx. {Math.round(today.maxC)} °C · esta noche mín. {Math.round(tonight ?? today.minC)} °C
-            {today.rainMm >= 1 ? ` · lluvia ${Math.round(today.rainMm)} mm` : ''}
+            {tr('Hoy máx. ', 'Today max ')}{Math.round(today.maxC)} {tr(' °C · esta noche mín. ', ' °C · tonight min ')}{Math.round(tonight ?? today.minC)} °C
+            {today.rainMm >= 1 ? tr(` · lluvia ${Math.round(today.rainMm)} mm`, ` · rain ${Math.round(today.rainMm)} mm`) : ''}
           </AppText>
         ) : null}
       </View>

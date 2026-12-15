@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { type CanActivate, type ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
@@ -23,7 +24,7 @@ export class JwtAuthGuard implements CanActivate {
 
     const req = context.switchToHttp().getRequest<AuthedRequest>();
     const [scheme, token] = (req.headers.authorization ?? '').split(' ');
-    if (scheme !== 'Bearer' || !token) throw new UnauthorizedException('Inicia sesión para continuar');
+    if (scheme !== 'Bearer' || !token) throw new UnauthorizedException(tr('Inicia sesión para continuar', 'Sign in to continue'));
 
     req.user = await this.tokens.verifyAccess(token);
     return true;

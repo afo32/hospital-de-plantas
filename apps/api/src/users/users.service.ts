@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { PublicUser, UpdateMeInput } from '@hdp/shared';
 import { deleteSubscriber } from '../billing/revenuecat.js';
@@ -47,7 +48,7 @@ export class UsersService {
         },
       },
     });
-    if (!user) throw new NotFoundException('Usuario no encontrado');
+    if (!user) throw new NotFoundException(tr('Usuario no encontrado', 'User not found'));
     const gardens = user.memberships
       .map((m) => ({
         id: m.gardenId,
@@ -73,6 +74,7 @@ export class UsersService {
       defaultGardenId: active?.id ?? null,
       gardens,
       isAdmin: isAdminEmail(user.email),
+      language: user.language === 'en' ? 'en' : 'es',
     };
   }
 
@@ -82,7 +84,7 @@ export class UsersService {
       const member = await this.prisma.gardenMember.findUnique({
         where: { gardenId_userId: { gardenId: input.activeGardenId, userId } },
       });
-      if (!member) throw new ForbiddenException('No perteneces a ese jardín.');
+      if (!member) throw new ForbiddenException(tr('No perteneces a ese jardín.', 'You don\'t belong to that garden.'));
     }
     if (input.lat != null && input.lon != null) {
       data.lat = round2(input.lat);

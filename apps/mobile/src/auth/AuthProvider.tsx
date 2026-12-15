@@ -22,6 +22,7 @@ import { unregisterPushToken } from '@/lib/push';
 import { getGoogleIdToken, googleSignOut } from './google';
 import { cancelAllReminders } from '@/lib/notifications';
 import { clearCache } from '@/lib/offline';
+import { getAppLang, useLanguage } from '@/lib/i18n';
 
 type AuthStatus =
   | 'loading' // leyendo la sesión guardada al abrir la app
@@ -59,6 +60,17 @@ async function rememberedUser(): Promise<PublicUser | null> {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [user, setUser] = useState<PublicUser | null>(null);
+  const { setLang } = useLanguage();
+
+  /** Guarda el usuario y usa el idioma de su cuenta (el que eligió en este u otro móvil). */
+  const applyUser = useCallback(
+    (u: PublicUser) => {
+      setUser(u);
+      void rememberUser(u);
+      if (u.language !== getAppLang()) void setLang(u.language);
+    },
+    [setLang],
+  );
 
   const restore = useCallback(async () => {
     setStatus('loading');
@@ -69,8 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       const session = await refreshSession();
       if (session) {
-        setUser(session.user);
-        void rememberUser(session.user);
+        applyUser(session.user);
         setStatus('signedIn');
       } else {
         setStatus('signedOut');
@@ -80,7 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Sin red: entramos con el último usuario guardado y los datos en caché.
         const cached = await rememberedUser();
         if (cached) {
-          setUser(cached);
+          applyUser(cached);
           setStatus('signedIn');
         } else {
           setStatus('offline');
@@ -89,7 +100,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setStatus('signedOut');
       }
     }
-  }, []);
+  }, [applyUser]);
 
   // Pagos: RevenueCat usa el mismo id que el servidor (y lo olvida al cerrar sesión).
   const userId = user?.id ?? null;
@@ -111,20 +122,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await api('/auth/login', { method: 'POST', body: input, auth: false }),
     );
     await saveSession(session);
-    setUser(session.user);
-    void rememberUser(session.user);
+    applyUser(session.user);
     setStatus('signedIn');
-  }, []);
+  }, [applyUser]);
 
   const signUp = useCallback(async (input: RegisterInput) => {
     const session = authResponseSchema.parse(
       await api('/auth/register', { method: 'POST', body: input, auth: false }),
     );
     await saveSession(session);
-    setUser(session.user);
-    void rememberUser(session.user);
+    applyUser(session.user);
     setStatus('signedIn');
-  }, []);
+  }, [applyUser]);
 
   const signInWithGoogle = useCallback(async () => {
     const idToken = await getGoogleIdToken();
@@ -132,10 +141,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await api('/auth/google', { method: 'POST', body: { idToken }, auth: false }),
     );
     await saveSession(session);
-    setUser(session.user);
-    void rememberUser(session.user);
+    applyUser(session.user);
     setStatus('signedIn');
-  }, []);
+  }, [applyUser]);
 
   const signOut = useCallback(async () => {
     // Primero, que este móvil deje de recibir los avisos push de esta cuenta.
@@ -155,15 +163,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const reloadUser = useCallback(async () => {
-    setUser(publicUserSchema.parse(await api('/me')));
-  }, []);
+    applyUser(publicUserSchema.parse(await api('/me')));
+  }, [applyUser]);
 
   const updateMe = useCallback(async (input: UpdateMeInput) => {
     const updated = publicUserSchema.parse(await api('/me', { method: 'PATCH', body: input }));
-    setUser(updated);
-    void rememberUser(updated);
+    applyUser(updated);
     return updated;
-  }, []);
+  }, [applyUser]);
 
   const value = useMemo(
     () => ({ status, user, signIn, signUp, signInWithGoogle, signOut, retry: restore, reloadUser, updateMe }),
@@ -175,6 +182,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth debe usarse dentro de <AuthProvider>');
+  if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>');
   return ctx;
 }

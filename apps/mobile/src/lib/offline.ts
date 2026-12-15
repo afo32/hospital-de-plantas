@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { TaskType } from '@hdp/shared';
 import { api, ApiError } from './api';
@@ -30,6 +31,12 @@ export async function withCache<T>(key: string, fetcher: () => Promise<T>): Prom
   }
 }
 
+/** Borra solo los datos guardados para ver sin conexión (no las acciones pendientes de enviar). */
+export async function clearCachedData(): Promise<void> {
+  const keys = await AsyncStorage.getAllKeys();
+  await AsyncStorage.multiRemove(keys.filter((k) => k.startsWith(CACHE_PREFIX)));
+}
+
 export async function clearCache(): Promise<void> {
   const keys = await AsyncStorage.getAllKeys();
   await AsyncStorage.multiRemove(keys.filter((k) => k.startsWith(CACHE_PREFIX) || k === QUEUE_KEY));
@@ -45,7 +52,7 @@ export type QueuedAction =
 /** Se lanza cuando una acción se ha guardado para enviarla más tarde. */
 export class QueuedOffline extends Error {
   constructor() {
-    super('Sin conexión: lo guardamos y se enviará al volver la red.');
+    super(tr('Sin conexión: lo guardamos y se enviará al volver la red.', 'Offline: we\'ve saved it and it will be sent when you\'re back online.'));
   }
 }
 

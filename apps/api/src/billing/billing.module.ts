@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { Body, Controller, Get, Headers, HttpCode, Module, Post, UnauthorizedException } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
@@ -46,7 +47,7 @@ export class BillingController {
   @HttpCode(200)
   @Throttle({ default: { ttl: 60_000, limit: 120 } })
   async webhook(@Headers('authorization') auth: string | undefined, @Body({ schema: webhookSchema }) body: WebhookBody) {
-    if (!webhookAuthOk(auth)) throw new UnauthorizedException('Webhook no autorizado');
+    if (!webhookAuthOk(auth)) throw new UnauthorizedException(tr('Webhook no autorizado', 'Webhook not authorized'));
     await this.billing.onWebhook({
       type: body.event.type,
       app_user_id: body.event.app_user_id ?? undefined,

@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { type BillingStatus, billingStatusSchema, PAYMENT_REQUIRED_STATUS } from '@hdp/shared';
 import { Linking, Platform } from 'react-native';
 import Purchases, {
@@ -79,9 +80,9 @@ export async function buy(pkg: PurchasesPackage): Promise<BillingStatus | null> 
     const e = err as PurchasesError;
     if (e?.userCancelled || e?.code === PURCHASES_ERROR_CODE.PURCHASE_CANCELLED_ERROR) return null;
     if (e?.code === PURCHASES_ERROR_CODE.PAYMENT_PENDING_ERROR) {
-      throw new Error('El pago está pendiente. Cuando Google Play lo confirme, se activará solo.');
+      throw new Error(tr('El pago está pendiente. Cuando Google Play lo confirme, se activará solo.', 'The payment is pending. It will activate once Google Play confirms it.'));
     }
-    throw new Error(e?.message || 'No se pudo completar la compra.');
+    throw new Error(e?.message || tr('No se pudo completar la compra.', 'Couldn\'t complete the purchase.'));
   }
   return syncBilling();
 }

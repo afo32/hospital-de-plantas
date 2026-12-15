@@ -28,7 +28,7 @@ describe('ProfileGenerator', () => {
     }));
     (gen as unknown as { client: unknown }).client = { messages: { parse } };
 
-    const profile = await gen.generate({ scientificName: 'Monstera deliciosa', family: 'Araceae', knownCommonNames: [] });
+    const profile = await gen.generate({ scientificName: 'Monstera deliciosa', family: 'Araceae', knownCommonNames: [], lang: 'es' });
     expect(parse).toHaveBeenCalledTimes(5);
     expect(profile.quickFacts.toxicityPets).toHaveLength(3);
     expect(profile.sections.fromSeed.body).toContain('Remójalas');
@@ -50,7 +50,7 @@ describe('ProfileGenerator', () => {
     });
     (gen as unknown as { client: unknown }).client = { messages: { parse, create } };
 
-    const profile = await gen.generate({ scientificName: 'Monstera deliciosa', family: null, knownCommonNames: [] });
+    const profile = await gen.generate({ scientificName: 'Monstera deliciosa', family: null, knownCommonNames: [], lang: 'es' });
     expect(create).toHaveBeenCalledTimes(5);
     expect(profile.category).toBe('aroids');
   });

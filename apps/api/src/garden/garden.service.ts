@@ -1,3 +1,6 @@
+import { currentLang } from '@hdp/shared';
+import { plantDisplayName, speciesName, commonNameOf } from '../species/names.js';
+import { tr } from '@hdp/shared';
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import {
   type AddPlantInput,
@@ -61,8 +64,8 @@ export class GardenService {
   /** Comprueba que el usuario es miembro del jardín (y que puede editar si `write`). */
   private async assertMember(userId: string, gardenId: string, write = false): Promise<void> {
     const member = await this.prisma.gardenMember.findUnique({ where: { gardenId_userId: { gardenId, userId } } });
-    if (!member) throw new NotFoundException('Jardín no encontrado');
-    if (write && member.role === 'viewer') throw new ForbiddenException('Solo puedes ver este jardín, no editarlo.');
+    if (!member) throw new NotFoundException(tr('Jardín no encontrado', 'Garden not found'));
+    if (write && member.role === 'viewer') throw new ForbiddenException(tr('Solo puedes ver este jardín, no editarlo.', 'You can view this garden but not edit it.'));
   }
 
   private async loadPlant(userId: string, plantId: string, write = false): Promise<PlantWithRelations> {
@@ -73,7 +76,7 @@ export class GardenService {
         events: { orderBy: { doneAt: 'desc' }, take: 60, include: { doneBy: { select: { name: true } } } },
       },
     });
-    if (!plant) throw new NotFoundException('Planta no encontrada');
+    if (!plant) throw new NotFoundException(tr('Planta no encontrada', 'Plant not found'));
     await this.assertMember(userId, plant.gardenId, write);
     return plant;
   }
@@ -83,7 +86,9 @@ export class GardenService {
   private careOf(species: Species): SpeciesCare {
     const parsed = careSchema.safeParse(species.care);
     if (!parsed.success) {
-      throw new ConflictException('La ficha de esta especie aún se está preparando. Inténtalo en un minuto.');
+      throw new ConflictException(
+        tr('La ficha de esta especie aún se está preparando. Inténtalo en un minuto.', 'The profile for this species is still being prepared. Try again in a minute.'),
+      );
     }
     return parsed.data;
   }
@@ -112,7 +117,7 @@ export class GardenService {
         .filter((e) => e.type === 'water' || e.type === 'snooze')
         .map((e) => e.type as 'water' | 'snooze'),
       weather: ctx.weather,
-      plantName: plant.nickname ?? plant.species.commonNames[0] ?? plant.species.scientificName,
+      plantName: plantDisplayName(plant),
     });
   }
 
@@ -135,9 +140,11 @@ export class GardenService {
       return null;
     }
     // Animales para los que es tóxica, según la ficha (si ya está lista).
-    const profile = speciesProfileSchema.safeParse(plant.species.profileEs);
-    const toxicFor = profile.success
-      ? profile.data.quickFacts.toxicityPets.filter((t) => t.level === 'toxic' || t.level === 'severe').map((t) => t.animal)
+    // (en el idioma actual: los nombres de los animales salen en la ficha de ese idioma)
+    const stored = (currentLang() === 'en' ? plant.species.profileEn : plant.species.profileEs) as { quickFacts?: unknown } | null;
+    const facts = speciesProfileSchema.shape.quickFacts.safeParse(stored?.quickFacts);
+    const toxicFor = facts.success
+      ? facts.data.toxicityPets.filter((t) => t.level === 'toxic' || t.level === 'severe').map((t) => t.animal)
       : [];
     const done = new Set(plant.arrivalDone);
     const drafts = arrivalDrafts({
@@ -199,7 +206,7 @@ export class GardenService {
     const s = plant.species;
     return {
       id: plant.id,
-      name: plant.nickname ?? s.commonNames[0] ?? s.scientificName,
+      name: plant.nickname ?? speciesName(s),
       nickname: plant.nickname,
       imageUrl: this.storage.url(plant.photoKey) ?? s.imageUrl,
       room: plant.room,
@@ -207,7 +214,7 @@ export class GardenService {
       species: {
         id: s.id,
         scientificName: s.scientificName,
-        commonName: s.commonNames[0] ?? null,
+        commonName: commonNameOf(s),
         family: s.family,
         imageUrl: s.imageUrl,
         category: s.category === 'unknown' ? null : s.category,
@@ -258,7 +265,7 @@ export class GardenService {
     await this.assertMember(userId, gardenId, true);
     const ctx = await this.context(userId);
     const species = await this.prisma.species.findUnique({ where: { id: input.speciesId } });
-    if (!species) throw new NotFoundException('Especie no encontrada');
+    if (!species) throw new NotFoundException(tr('Especie no encontrada', 'Species not found'));
     this.careOf(species); // falla con un mensaje claro si la ficha aún no está lista
 
     const watered = LAST_WATER_OPTIONS.find((o) => o.value === input.lastWatered)?.daysAgo ?? null;
@@ -304,7 +311,7 @@ export class GardenService {
       actorId: userId,
       kind: 'plant_added',
       plantId: created.id,
-      plantName: input.nickname || species.commonNames[0] || species.scientificName,
+      plantName: input.nickname || speciesName(species),
     });
     return this.getPlant(userId, created.id);
   }
@@ -417,7 +424,7 @@ export class GardenService {
     } catch {
       plan = null;
     }
-    const name = plant.nickname ?? plant.species.commonNames[0] ?? plant.species.scientificName;
+    const name = plantDisplayName(plant);
     return { plant, plan, ctx, name };
   }
 
@@ -451,7 +458,7 @@ export class GardenService {
         actorId: userId,
         kind: type,
         plantId,
-        plantName: plant.nickname ?? plant.species.commonNames[0] ?? plant.species.scientificName,
+        plantName: plantDisplayName(plant),
       });
     }
     const when = taskDay === ctx.today ? new Date() : dayToDate(taskDay);
@@ -510,7 +517,7 @@ export class GardenService {
       } catch {
         continue; // especie sin ficha todavía
       }
-      const name = p.nickname ?? p.species.commonNames[0] ?? p.species.scientificName;
+      const name = plantDisplayName(p);
       const base = { plantId: p.id, plantName: name, imageUrl: this.storage.url(p.photoKey) ?? p.species.imageUrl };
 
       for (const type of ['water', 'fertilize', 'repot'] as const) {
@@ -605,7 +612,7 @@ export class GardenService {
       } catch {
         continue;
       }
-      const name = p.nickname ?? p.species.commonNames[0] ?? p.species.scientificName;
+      const name = plantDisplayName(p);
       const doneToday = new Set(p.events.filter((e) => e.taskDay === ctx.today).map((e) => e.type));
       for (const t of this.projectTasks(p, plan, ctx, ctx.today, to)) {
         if (t.day === ctx.today && doneToday.has(t.type)) continue;
@@ -633,7 +640,7 @@ export class GardenService {
     });
     for (const c of checkups) {
       const p = plants.find((x) => x.id === c.plantId)!;
-      const name = p.nickname ?? p.species.commonNames[0] ?? p.species.scientificName;
+      const name = plantDisplayName(p);
       const entry = entryOf(c.followUpAt!.toISOString().slice(0, 10));
       if (!entry.checkup.includes(name)) entry.checkup.push(name);
     }
@@ -641,12 +648,12 @@ export class GardenService {
     // Crianzas en marcha: tareas de su etapa y aviso para revisar si toca pasar de etapa.
     const propagations = await this.prisma.propagation.findMany({
       where: { gardenId, status: 'active' },
-      include: { species: { select: { commonNames: true, scientificName: true } } },
+      include: { species: { select: { commonNames: true, commonNamesEn: true, scientificName: true } } },
     });
     for (const pr of propagations) {
       const plan = parsePlan(pr.plan);
       if (!plan) continue;
-      const name = pr.name ?? pr.species.commonNames[0] ?? pr.species.scientificName;
+      const name = pr.name ?? speciesName(pr.species);
       const days = reminderDays(
         { name, plan, stageIndex: pr.stageIndex, stageStartDay: pr.stageStartDay, done: parseDone(pr.tasksDone) },
         ctx.today,
@@ -665,7 +672,10 @@ export class GardenService {
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([day, messages]) => ({
           day,
-          title: messages.length > 1 ? `Aviso de clima para ${messages.length} plantas` : 'Aviso de clima',
+          title:
+            messages.length > 1
+              ? tr(`Aviso de clima para ${messages.length} plantas`, `Weather alert for ${messages.length} plants`)
+              : tr('Aviso de clima', 'Weather alert'),
           body: messages.join('\n'),
         })),
     };
@@ -699,7 +709,7 @@ export class GardenService {
       }
       for (const a of r.alerts) {
         const prev = alerts.get(a.day);
-        alerts.set(a.day, prev ? { day: a.day, title: 'Aviso de clima para varias plantas', body: `${prev.body}\n${a.body}` } : a);
+        alerts.set(a.day, prev ? { day: a.day, title: tr('Aviso de clima para varias plantas', 'Weather alert for several plants'), body: `${prev.body}\n${a.body}` } : a);
       }
     }
     return {
@@ -715,11 +725,11 @@ export class GardenService {
   /* ---------- Calendario ---------- */
 
   async calendar(userId: string, plantId: string, from: string, to: string): Promise<CalendarResponse> {
-    if (diffDays(from, to) > 400 || to < from) throw new ConflictException('Rango de fechas no válido');
+    if (diffDays(from, to) > 400 || to < from) throw new ConflictException(tr('Rango de fechas no válido', 'Invalid date range'));
     const plant = await this.loadPlant(userId, plantId);
     const ctx = await this.context(userId);
     const plan = this.plan(plant, ctx);
-    const name = plant.nickname ?? plant.species.commonNames[0] ?? plant.species.scientificName;
+    const name = plantDisplayName(plant);
     const items: CalendarItem[] = [];
     const seen = new Set<string>();
     const push = (day: string, type: TaskType, status: CalendarItem['status']) => {

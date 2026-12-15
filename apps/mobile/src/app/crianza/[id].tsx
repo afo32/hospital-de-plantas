@@ -1,3 +1,5 @@
+import { loc } from '@hdp/shared';
+import { tr } from '@hdp/shared';
 import { DIFFICULTY_LABELS, PROPAGATION_METHODS, type PropagationDetail } from '@hdp/shared';
 import { Image } from 'expo-image';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -35,7 +37,7 @@ function confirm(title: string, message: string, label: string, onYes: () => voi
     return;
   }
   Alert.alert(title, message, [
-    { text: 'Cancelar', style: 'cancel' },
+    { text: tr('Cancelar', 'Cancel'), style: 'cancel' },
     { text: label, style: 'destructive', onPress: onYes },
   ]);
 }
@@ -60,7 +62,7 @@ export default function PropagationScreen() {
       setOffline(res.offline);
       setError('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo cargar la crianza');
+      setError(err instanceof Error ? err.message : tr('No se pudo cargar la crianza', 'Couldn\'t load the propagation'));
     }
   }, [id]);
 
@@ -76,7 +78,7 @@ export default function PropagationScreen() {
       setD(await action());
     } catch (err) {
       if (err instanceof QueuedOffline) return;
-      Alert.alert('No se pudo guardar', err instanceof Error ? err.message : 'Inténtalo de nuevo.');
+      Alert.alert(tr('No se pudo guardar', 'Couldn\'t save'), err instanceof Error ? err.message : tr('Inténtalo de nuevo.', 'Try again.'));
     } finally {
       setBusy(null);
     }
@@ -85,13 +87,13 @@ export default function PropagationScreen() {
   if (!d) {
     return (
       <View style={styles.center}>
-        <Stack.Screen options={{ title: 'Crianza' }} />
+        <Stack.Screen options={{ title: tr('Crianza', 'Propagation') }} />
         {error ? (
           <>
             <AppText color={colors.berry} center>
               {error}
             </AppText>
-            <Button label="Reintentar" onPress={load} />
+            <Button label={tr('Reintentar', 'Retry')} onPress={load} />
           </>
         ) : (
           <ActivityIndicator color={colors.moss} size="large" />
@@ -106,7 +108,7 @@ export default function PropagationScreen() {
   const last = !next;
   const active = p.status === 'active';
   const editable = d.canEdit && !offline;
-  const methodLabel = PROPAGATION_METHODS.find((m) => m.value === p.method)!.label;
+  const methodLabel = loc(PROPAGATION_METHODS.find((m) => m.value === p.method)!);
   const late = active && p.dayInStage > stage.maxDays;
   // Al salir de la germinación o el enraizado preguntamos cuántas han salido.
   const asksCount = p.successCount == null && p.stageIndex >= 1;
@@ -135,11 +137,11 @@ export default function PropagationScreen() {
             {p.name}
           </AppText>
           <AppText variant="small" color={colors.barkSoft}>
-            {p.speciesName} · {methodLabel.toLowerCase()} · día {p.day}
+            {p.speciesName} · {methodLabel.toLowerCase()} {tr(' · día ', ' · day ')}{p.day}
           </AppText>
           <View style={styles.chips}>
-            <Chip label={`Dificultad ${DIFFICULTY_LABELS[g.difficulty].toLowerCase()}`} tone="muted" />
-            <Chip label={p.successCount != null ? `${p.successCount} de ${p.count} adelante` : `${p.count} en total`} tone="moss" />
+            <Chip label={tr(`Dificultad ${DIFFICULTY_LABELS[g.difficulty].toLowerCase()}`, `${DIFFICULTY_LABELS[g.difficulty]} difficulty`)} tone="muted" />
+            <Chip label={p.successCount != null ? tr(`${p.successCount} de ${p.count} adelante`, `${p.successCount} of ${p.count} thriving`) : tr(`${p.count} en total`, `${p.count} in total`)} tone="moss" />
           </View>
         </View>
       </View>
@@ -158,34 +160,32 @@ export default function PropagationScreen() {
       </View>
 
       {offline ? (
-        <Banner tone="warning" title="Sin conexión">
+        <Banner tone="warning" title={tr('Sin conexión', 'Offline')}>
           <AppText variant="small" color={colors.berry}>
-            Ves los datos guardados. Para marcar tareas o pasar de etapa necesitas conexión.
-          </AppText>
+            {tr('Ves los datos guardados. Para marcar tareas o pasar de etapa necesitas conexión.', 'You\'re viewing saved data. You need a connection to tick tasks or move to the next stage.')}</AppText>
         </Banner>
       ) : null}
 
       {p.status === 'done' ? (
-        <Banner tone="success" title="¡Crianza terminada! 🌱">
+        <Banner tone="success" title={tr('¡Crianza terminada! 🌱', 'Propagation finished! 🌱')}>
           <AppText variant="small" color={colors.mossDeep}>
-            {p.plantId ? 'Ya está en Mi jardín.' : 'Ya es una planta hecha y derecha.'}
+            {p.plantId ? tr('Ya está en Mi jardín.', 'It\'s now in My garden.') : tr('Ya es una planta hecha y derecha.', 'It\'s a fully grown plant.')}
           </AppText>
           {p.plantId ? (
-            <Button label="Verla en Mi jardín" variant="outline" onPress={() => router.push({ pathname: '/plant/[id]', params: { id: p.plantId! } })} />
+            <Button label={tr('Verla en Mi jardín', 'See it in My garden')} variant="outline" onPress={() => router.push({ pathname: '/plant/[id]', params: { id: p.plantId! } })} />
           ) : null}
         </Banner>
       ) : null}
       {p.status === 'failed' ? (
-        <Banner tone="warning" title="Esta crianza no salió">
+        <Banner tone="warning" title={tr('Esta crianza no salió', 'This propagation didn\'t work out')}>
           <AppText variant="small" color={colors.berry}>
-            Pasa a los mejores viveristas. Mira abajo los problemas frecuentes para la próxima.
-          </AppText>
+            {tr('Pasa a los mejores viveristas. Mira abajo los problemas frecuentes para la próxima.', 'It happens to the best growers. Check the common problems below for next time.')}</AppText>
         </Banner>
       ) : null}
       {d.outOfSeason && active && p.stageIndex === 0 ? (
-        <Banner title="No es su mejor época">
+        <Banner title={tr('No es su mejor época', 'Not its best season')}>
           <AppText variant="small">
-            Lo ideal es empezar en {monthsText(g.bestMonths)}. Puedes seguir, pero tardará más o saldrán menos.
+            {tr('Lo ideal es empezar en ', 'The ideal time to start is ')}{monthsText(g.bestMonths)}{tr('. Puedes seguir, pero tardará más o saldrán menos.', '. You can carry on, but it will take longer or fewer will take.')}
           </AppText>
         </Banner>
       ) : null}
@@ -202,9 +202,9 @@ export default function PropagationScreen() {
             </AppText>
             <AppText color={colors.barkSoft}>{stage.summary}</AppText>
             <AppText variant="small" color={late ? colors.berry : colors.barkSoft}>
-              Suele durar {stage.minDays === stage.maxDays ? `${stage.maxDays} días` : `${stage.minDays}–${stage.maxDays} días`} · llevas{' '}
-              {p.dayInStage} {p.dayInStage === 1 ? 'día' : 'días'}
-              {late ? '. Ya debería estar: revisa si toca pasar de etapa.' : ''}
+              {tr('Suele durar ', 'It usually takes ')}{stage.minDays === stage.maxDays ? tr(`${stage.maxDays} días`, `${stage.maxDays} days`) : tr(`${stage.minDays}–${stage.maxDays} días`, `${stage.minDays}–${stage.maxDays} days`)} {tr(' · llevas', ' · you\'re on')}{' '}
+              {p.dayInStage} {p.dayInStage === 1 ? tr('día', 'day') : tr('días', 'days')}
+              {late ? tr('. Ya debería estar: revisa si toca pasar de etapa.', '. It should be ready: check whether it is time for the next stage.') : ''}
             </AppText>
 
             {d.tasks.length ? (
@@ -231,9 +231,9 @@ export default function PropagationScreen() {
                         <AppText variant="small" color={t.due ? colors.water : colors.barkSoft}>
                           {t.everyDays === 0
                             ? t.lastDone
-                              ? 'Hecha'
-                              : 'Una vez en esta etapa'
-                            : `Cada ${t.everyDays === 1 ? 'día' : `${t.everyDays} días`}${t.due ? ' · toca hoy' : doneToday ? ' · hecha hoy' : ''}`}
+                              ? tr('Hecha', 'Done')
+                              : tr('Una vez en esta etapa', 'Once in this stage')
+                            : tr(`Cada ${t.everyDays === 1 ? 'día' : `${t.everyDays} días`}${t.due ? ' · toca hoy' : doneToday ? ' · hecha hoy' : ''}`, `Every ${t.everyDays === 1 ? 'day' : `${t.everyDays} days`}${t.due ? ' · due today' : doneToday ? ' · done today' : ''}`)}
                         </AppText>
                       </View>
                     </Pressable>
@@ -244,8 +244,7 @@ export default function PropagationScreen() {
 
             <View style={styles.block}>
               <AppText variant="label" color={colors.gold}>
-                PASO A PASO
-              </AppText>
+                {tr('PASO A PASO', 'STEP BY STEP')}</AppText>
               {stage.steps.map((s, i) => (
                 <AppText key={i}>
                   {i + 1}. {s}
@@ -264,7 +263,7 @@ export default function PropagationScreen() {
             <View style={styles.doneWhen}>
               <AppText variant="small" color={colors.mossDeep}>
                 <AppText variant="small" color={colors.mossDeep} style={styles.bold}>
-                  Pasa a la siguiente cuando:{' '}
+                  {tr('Pasa a la siguiente cuando:', 'Move on to the next one when:')}{' '}
                 </AppText>
                 {stage.doneWhen}
               </AppText>
@@ -273,21 +272,21 @@ export default function PropagationScreen() {
             {editable ? (
               last ? (
                 <>
-                  <Button label="Pasar a Mi jardín" onPress={toGarden} />
+                  <Button label={tr('Pasar a Mi jardín', 'Move to My garden')} onPress={toGarden} />
                   <Button
-                    label="Terminar sin pasarla al jardín"
+                    label={tr('Terminar sin pasarla al jardín', 'Finish without adding it to the garden')}
                     variant="outline"
                     onPress={() => run('finish', () => finishPropagation(id, { result: 'done' }))}
                     loading={busy === 'finish'}
                   />
                 </>
               ) : (
-                <Button label={`Pasar a «${next.title}»`} onPress={goNext} loading={busy === 'advance'} />
+                <Button label={tr(`Pasar a «${next.title}»`, `Move to “${next.title}”`)} onPress={goNext} loading={busy === 'advance'} />
               )
             ) : null}
             {editable && p.stageIndex > 0 ? (
               <Button
-                label="Volver a la etapa anterior"
+                label={tr('Volver a la etapa anterior', 'Back to the previous stage')}
                 variant="ghost"
                 onPress={() => run('back', () => advancePropagation(id, { back: true }))}
               />
@@ -298,30 +297,29 @@ export default function PropagationScreen() {
 
       {/* Diario */}
       <AppText variant="heading" color={colors.mossDeep}>
-        Diario
-      </AppText>
+        {tr('Diario', 'Diary')}</AppText>
       {editable ? (
         <Card style={styles.card}>
           <TextField
-            label="¿Cómo va?"
+            label={tr('¿Cómo va?', 'How is it going?')}
             value={text}
             onChangeText={setText}
             multiline
             maxLength={2000}
-            placeholder="Han asomado 8 de 12, una tiene moho…"
+            placeholder={tr('Han asomado 8 de 12, una tiene moho…', '8 of 12 have sprouted, one has mould…')}
             style={styles.textarea}
           />
           {photos.length ? <PhotoStrip photos={photos} onRemove={(i) => setPhotos((x) => x.filter((_, j) => j !== i))} /> : null}
           <View style={styles.row}>
             <View style={styles.flex}>
-              <Button label="📷 Cámara" variant="outline" onPress={() => void addPhotos('camera')} />
+              <Button label={tr('📷 Cámara', '📷 Camera')} variant="outline" onPress={() => void addPhotos('camera')} />
             </View>
             <View style={styles.flex}>
-              <Button label="🖼 Galería" variant="outline" onPress={() => void addPhotos('library')} />
+              <Button label={tr('🖼 Galería', '🖼 Gallery')} variant="outline" onPress={() => void addPhotos('library')} />
             </View>
           </View>
           <Button
-            label="Guardar en el diario"
+            label={tr('Guardar en el diario', 'Save to diary')}
             disabled={!text.trim() && !photos.length}
             loading={busy === 'log'}
             onPress={() =>
@@ -347,13 +345,12 @@ export default function PropagationScreen() {
           ) : null}
           {l.mine && l.kind === 'note' && editable ? (
             <Pressable
-              onPress={() => confirm('Borrar nota', 'Se borrará también su foto.', 'Borrar', () => void run('dl', () => deletePropagationLog(id, l.id)))}
+              onPress={() => confirm(tr('Borrar nota', 'Delete entry'), tr('Se borrará también su foto.', 'Its photo will be deleted too.'), tr('Borrar', 'Delete'), () => void run('dl', () => deletePropagationLog(id, l.id)))}
               hitSlop={8}
               style={styles.logDelete}
             >
               <AppText variant="label" color={colors.berry}>
-                Borrar
-              </AppText>
+                {tr('Borrar', 'Delete')}</AppText>
             </Pressable>
           ) : null}
         </View>
@@ -361,8 +358,7 @@ export default function PropagationScreen() {
 
       {/* Guía completa */}
       <AppText variant="heading" color={colors.mossDeep}>
-        La guía completa
-      </AppText>
+        {tr('La guía completa', 'The full guide')}</AppText>
       {g.stages.map((s, i) => (
         <Collapsible key={s.title} title={`${i + 1}. ${s.title}`}>
           <AppText color={colors.barkSoft}>{s.summary}</AppText>
@@ -372,16 +368,16 @@ export default function PropagationScreen() {
             </AppText>
           ))}
           <AppText variant="small" color={colors.mossDeep}>
-            Siguiente etapa cuando: {s.doneWhen}
+            {tr('Siguiente etapa cuando: ', 'Next stage when: ')}{s.doneWhen}
           </AppText>
         </Collapsible>
       ))}
-      <Collapsible title="Qué necesitas">
+      <Collapsible title={tr('Qué necesitas', 'What you need')}>
         {g.materials.map((m) => (
           <AppText key={m}>· {m}</AppText>
         ))}
       </Collapsible>
-      <Collapsible title="Problemas frecuentes">
+      <Collapsible title={tr('Problemas frecuentes', 'Common problems')}>
         {g.problems.map((x) => (
           <View key={x.problem} style={styles.problem}>
             <AppText variant="bodyStrong">{x.problem}</AppText>
@@ -392,30 +388,29 @@ export default function PropagationScreen() {
         ))}
       </Collapsible>
       <AppText variant="small" color={colors.barkSoft} center>
-        Guía escrita con IA. Revísala con sentido común.
-      </AppText>
-      <ReportLink target={{ targetType: 'guide', targetId: `${p.speciesId}:${p.method}` }} label="Informar de un error en esta guía" />
+        {tr('Guía escrita con IA. Revísala con sentido común.', 'Guide written by AI. Use common sense.')}</AppText>
+      <ReportLink target={{ targetType: 'guide', targetId: `${p.speciesId}:${p.method}` }} label={tr('Informar de un error en esta guía', 'Report a mistake in this guide')} />
 
       {editable ? (
         <View style={styles.danger}>
           {active ? (
             <Button
-              label="No ha salido"
+              label={tr('No ha salido', 'Didn\'t work out')}
               variant="outline"
               onPress={() =>
-                confirm('¿No ha salido?', 'Se guardará como terminada sin éxito. Podrás reabrirla si te equivocas.', 'Sí, no salió', () =>
+                confirm(tr('¿No ha salido?', 'Didn\'t work out?'), tr('Se guardará como terminada sin éxito. Podrás reabrirla si te equivocas.', 'It will be saved as finished without success. You can reopen it if you made a mistake.'), tr('Sí, no salió', 'Yes, it didn\'t work'), () =>
                   void run('fail', () => finishPropagation(id, { result: 'failed' })),
                 )
               }
             />
           ) : (
-            <Button label="Reabrir la crianza" variant="outline" onPress={() => run('reopen', () => reopenPropagation(id))} />
+            <Button label={tr('Reabrir la crianza', 'Reopen propagation')} variant="outline" onPress={() => run('reopen', () => reopenPropagation(id))} />
           )}
           <Button
-            label="Borrar la crianza"
+            label={tr('Borrar la crianza', 'Delete propagation')}
             variant="danger"
             onPress={() =>
-              confirm('Borrar la crianza', 'Se borrarán su diario y sus fotos.', 'Borrar', async () => {
+              confirm(tr('Borrar la crianza', 'Delete propagation'), tr('Se borrarán su diario y sus fotos.', 'Its diary and photos will be deleted.'), tr('Borrar', 'Delete'), async () => {
                 await deletePropagation(id).catch(() => undefined);
                 router.back();
               })
@@ -430,16 +425,15 @@ export default function PropagationScreen() {
         <View style={styles.backdrop}>
           <Card style={styles.modal}>
             <AppText variant="heading" color={colors.mossDeep}>
-              ¿Cuántas han salido adelante?
-            </AppText>
+              {tr('¿Cuántas han salido adelante?', 'How many are thriving?')}</AppText>
             <AppText color={colors.barkSoft}>
-              De {p.count} {p.method === 'seed' ? 'semillas' : p.method === 'cutting' ? 'esquejes' : 'en total'}. Así sabrás qué tal te funciona.
+              {tr('De ', 'Out of ')}{p.count} {p.method === 'seed' ? tr('semillas', 'seeds') : p.method === 'cutting' ? tr('esquejes', 'cuttings') : tr('en total', 'in total')}{tr('. Así sabrás qué tal te funciona.', '. That way you\'ll know how well it works for you.')}
             </AppText>
-            <TextField label="Número" keyboardType="number-pad" value={successCount} onChangeText={setSuccessCount} placeholder={String(p.count)} />
+            <TextField label={tr('Número', 'Number')} keyboardType="number-pad" value={successCount} onChangeText={setSuccessCount} placeholder={String(p.count)} />
             <View style={styles.row}>
               <View style={styles.flex}>
                 <Button
-                  label="Saltar"
+                  label={tr('Saltar', 'Skip')}
                   variant="ghost"
                   onPress={() => {
                     setAskCount(false);
@@ -449,7 +443,7 @@ export default function PropagationScreen() {
               </View>
               <View style={styles.flex}>
                 <Button
-                  label="Guardar"
+                  label={tr('Guardar', 'Save')}
                   onPress={() => {
                     const n = Number(successCount);
                     setAskCount(false);

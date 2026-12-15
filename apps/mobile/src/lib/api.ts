@@ -1,5 +1,7 @@
+import { tr } from '@hdp/shared';
 import { authResponseSchema, healthSchema, type AuthResponse, type HealthResponse } from '@hdp/shared';
 import { secureStorage } from './secure-storage';
+import { currentLang } from '@hdp/shared';
 
 /** URL base del API, desde apps/mobile/.env (EXPO_PUBLIC_API_URL). */
 const RAW_API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000/v1').trim().replace(/\/$/, '');
@@ -70,6 +72,8 @@ async function rawFetch(path: string, opts: FetchOptions, token: string | null):
         // Con FormData el propio fetch pone el Content-Type con su "boundary".
         ...(isForm ? {} : { 'Content-Type': 'application/json' }),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        // El servidor responde (errores, fichas, guías, diagnósticos) en el idioma de la app.
+        'X-Lang': currentLang(),
       },
       body: opts.body === undefined ? undefined : isForm ? (opts.body as FormData) : JSON.stringify(opts.body),
     });
@@ -77,8 +81,8 @@ async function rawFetch(path: string, opts: FetchOptions, token: string | null):
     if (__DEV__) console.warn(`[api] ${opts.method ?? 'GET'} ${path} falló:`, err);
     throw new ApiError(
       controller.signal.aborted
-        ? 'El servidor tarda demasiado en responder. Inténtalo de nuevo.'
-        : 'No se pudo conectar con el servidor. Revisa tu conexión.',
+        ? tr('El servidor tarda demasiado en responder. Inténtalo de nuevo.', 'The server is taking too long to respond. Try again.')
+        : tr('No se pudo conectar con el servidor. Revisa tu conexión.', 'Couldn\'t connect to the server. Check your connection.'),
     );
   } finally {
     clearTimeout(timer);
@@ -90,7 +94,7 @@ async function toApiError(res: Response): Promise<ApiError> {
     message?: unknown;
     errors?: { path: string; message: string }[];
   } | null;
-  const message = typeof body?.message === 'string' ? body.message : `Error ${res.status}`;
+  const message = typeof body?.message === 'string' ? body.message : tr(`Error ${res.status}`, `Error ${res.status}`);
   const fieldErrors: Record<string, string> = {};
   for (const e of body?.errors ?? []) {
     if (e.path && !fieldErrors[e.path]) fieldErrors[e.path] = e.message;
@@ -133,7 +137,7 @@ export async function api<T = unknown>(path: string, opts: FetchOptions = {}): P
     const session = await refreshSession();
     if (!session) {
       onSessionExpired?.();
-      throw new ApiError('Tu sesión ha caducado. Vuelve a entrar.', 401);
+      throw new ApiError(tr('Tu sesión ha caducado. Vuelve a entrar.', 'Your session has expired. Sign in again.'), 401);
     }
     res = await rawFetch(path, opts, accessToken);
   }

@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { SNOOZE_DAYS } from '@hdp/shared';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,18 +17,16 @@ type Props = {
 export function SnoozeSheet({ plantName, onPick, onClose }: Props) {
   return (
     <Modal visible={!!plantName} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Cerrar" />
+      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={tr('Cerrar', 'Close')} />
       <SafeAreaView edges={['bottom']} style={styles.sheet}>
         <View style={styles.handle} />
         <View style={styles.titleRow}>
           <HourglassIcon color={colors.gold} />
           <AppText variant="heading" color={colors.mossDeep}>
-            Posponer el riego
-          </AppText>
+            {tr('Posponer el riego', 'Snooze watering')}</AppText>
         </View>
         <AppText color={colors.barkSoft}>
-          {plantName}: si la tierra aún está húmeda, mejor esperar. ¿Cuántos días?
-        </AppText>
+          {plantName}{tr(': si la tierra aún está húmeda, mejor esperar. ¿Cuántos días?', ': if the soil is still damp, it\'s better to wait. How many days?')}</AppText>
         <View style={styles.options}>
           {SNOOZE_DAYS.map((d) => (
             <Pressable
@@ -35,18 +34,18 @@ export function SnoozeSheet({ plantName, onPick, onClose }: Props) {
               onPress={() => onPick(d)}
               style={({ pressed }) => [styles.option, pressed && styles.optionPressed]}
               accessibilityRole="button"
-              accessibilityLabel={`${d} ${d === 1 ? 'día' : 'días'}`}
+              accessibilityLabel={`${d} ${d === 1 ? tr('día', 'day') : tr('días', 'days')}`}
             >
               <AppText variant="title" color={colors.mossDeep}>
                 {d}
               </AppText>
               <AppText variant="label" color={colors.barkSoft}>
-                {d === 1 ? 'día' : 'días'}
+                {d === 1 ? tr('día', 'day') : tr('días', 'days')}
               </AppText>
             </Pressable>
           ))}
         </View>
-        <Button label="Cancelar" variant="ghost" onPress={onClose} />
+        <Button label={tr('Cancelar', 'Cancel')} variant="ghost" onPress={onClose} />
       </SafeAreaView>
     </Modal>
   );

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { tr } from '@hdp/shared';
 import { AuthModule } from './auth/auth.module.js';
 import { DiagnosisModule } from './diagnosis/diagnosis.module.js';
 import { GardenModule } from './garden/garden.module.js';
@@ -21,7 +22,7 @@ import { WeatherModule } from './weather/weather.module.js';
     // Límite general: 120 peticiones por minuto y por IP (las rutas de acceso tienen uno más estricto).
     ThrottlerModule.forRoot({
       throttlers: [{ ttl: 60_000, limit: 120 }],
-      errorMessage: 'Demasiados intentos. Espera un minuto y vuelve a probar.',
+      errorMessage: () => tr('Demasiados intentos. Espera un minuto y vuelve a probar.', 'Too many attempts. Wait a minute and try again.'),
     }),
     PrismaModule,
     WeatherModule,

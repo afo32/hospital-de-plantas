@@ -1,9 +1,11 @@
+import { tr } from '@hdp/shared';
 import { gardenLabel, type PlantSummary, type Reminders, type Task, type TodayResponse, type Weather } from '@hdp/shared';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useAuth } from '@/auth/AuthProvider';
 import { ActionSheet } from '@/components/ActionSheet';
+import { LanguageButton } from '@/components/LanguageButton';
 import { AppText } from '@/components/AppText';
 import { Banner } from '@/components/Banner';
 import { Button } from '@/components/Button';
@@ -25,8 +27,8 @@ import { colors, space } from '@/theme/tokens';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const GARDEN_TABS = [
-  { value: 'today', label: 'Hoy' },
-  { value: 'plants', label: 'Mis plantas' },
+  { value: 'today', get label() { return tr('Hoy', 'Today'); } },
+  { value: 'plants', get label() { return tr('Mis plantas', 'My plants'); } },
 ] as const;
 type GardenTab = (typeof GARDEN_TABS)[number]['value'];
 
@@ -77,7 +79,7 @@ export default function GardenScreen() {
         if (Platform.OS !== 'web') ensureNotificationPermission(false).then((ok) => setNotifAsk(!ok));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo cargar tu jardín');
+      setError(err instanceof Error ? err.message : tr('No se pudo cargar tu jardín', 'Couldn\'t load your garden'));
     }
   }, [gardenId]);
 
@@ -99,7 +101,7 @@ export default function GardenScreen() {
     try {
       await updateMe({ activeGardenId: id });
     } catch (err) {
-      Alert.alert('No se pudo cambiar de jardín', err instanceof Error ? err.message : 'Inténtalo de nuevo.');
+      Alert.alert(tr('No se pudo cambiar de jardín', 'Couldn\'t switch garden'), err instanceof Error ? err.message : tr('Inténtalo de nuevo.', 'Try again.'));
     }
   };
 
@@ -132,7 +134,7 @@ export default function GardenScreen() {
       await load();
     } catch (err) {
       if (err instanceof QueuedOffline) onQueued?.();
-      else Alert.alert('No se pudo guardar', err instanceof Error ? err.message : 'Inténtalo de nuevo.');
+      else Alert.alert(tr('No se pudo guardar', 'Couldn\'t save'), err instanceof Error ? err.message : tr('Inténtalo de nuevo.', 'Try again.'));
     } finally {
       setBusy((b) => {
         const n = new Set(b);
@@ -144,7 +146,7 @@ export default function GardenScreen() {
 
   const toggle = (t: Task) =>
     readOnly
-      ? Alert.alert('Solo puedes mirar', 'En este jardín no puedes marcar tareas. Pide al dueño que te dé permiso para cuidar.')
+      ? Alert.alert(tr('Solo puedes mirar', 'View only'), tr('En este jardín no puedes marcar tareas. Pide al dueño que te dé permiso para cuidar.', 'You can\'t tick tasks in this garden. Ask the owner for permission to care for it.'))
       : withBusy(
       taskKey(t),
       () => (t.done ? undoTask(t.plantId, t.type) : completeTask(t.plantId, t.type)),
@@ -178,7 +180,7 @@ export default function GardenScreen() {
       await completeAll(gardenId);
       await load();
     } catch (err) {
-      Alert.alert('No se pudo completar', err instanceof Error ? err.message : 'Inténtalo de nuevo.');
+      Alert.alert(tr('No se pudo completar', 'Couldn\'t complete'), err instanceof Error ? err.message : tr('Inténtalo de nuevo.', 'Try again.'));
     } finally {
       setCompletingAll(false);
     }
@@ -215,18 +217,20 @@ export default function GardenScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.header}>
-        <AppText variant="title" color={colors.mossDeep}>
-          {activeGarden ? gardenLabel(activeGarden) : 'Mi jardín'}
-        </AppText>
+        <View style={styles.titleRow}>
+          <AppText variant="title" color={colors.mossDeep} style={styles.title}>
+            {activeGarden ? gardenLabel(activeGarden) : tr('Mi jardín', 'My garden')}
+          </AppText>
+          <LanguageButton />
+        </View>
         <AppText variant="quote" color={colors.barkSoft}>
-          {firstName ? `Hola, ${firstName}. Cada hoja a su tiempo` : 'Cada hoja a su tiempo'}
+          {firstName ? tr(`Hola, ${firstName}. Cada hoja a su tiempo`, `Hi, ${firstName}. Every leaf in its own time`) : tr('Cada hoja a su tiempo', 'Every leaf in its own time')}
         </AppText>
         <View style={styles.gardenRow}>
           {gardens.length > 1 ? (
             <Pressable onPress={() => setSwitching(true)} hitSlop={8} accessibilityRole="button">
               <AppText variant="label" color={colors.moss}>
-                🌿 Cambiar de jardín ▾
-              </AppText>
+                {tr('🌿 Cambiar de jardín ▾', '🌿 Switch garden ▾')}</AppText>
             </Pressable>
           ) : (
             <View />
@@ -238,7 +242,7 @@ export default function GardenScreen() {
               accessibilityRole="button"
             >
               <AppText variant="label" color={colors.moss}>
-                👥 {activeGarden?.role === 'owner' ? 'Compartir' : 'Personas y actividad'}
+                👥 {activeGarden?.role === 'owner' ? tr('Compartir', 'Share') : tr('Personas y actividad', 'People and activity')}
               </AppText>
             </Pressable>
           ) : null}
@@ -252,21 +256,19 @@ export default function GardenScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.moss} />}
       >
         {offline ? (
-          <Banner tone="warning" title="Sin conexión">
+          <Banner tone="warning" title={tr('Sin conexión', 'Offline')}>
             <AppText variant="small" color={colors.berry}>
-              Estás viendo los últimos datos guardados.
-              {pending
-                ? ` ${pending} ${pending === 1 ? 'cambio se enviará' : 'cambios se enviarán'} al volver la red.`
+              {tr('Estás viendo los últimos datos guardados.', 'You\'re viewing the last saved data.')}{pending
+                ? tr(` ${pending} ${pending === 1 ? 'cambio se enviará' : 'cambios se enviarán'} al volver la red.`, ` ${pending} ${pending === 1 ? 'change will be sent' : 'changes will be sent'} when you're back online.`)
                 : ''}
             </AppText>
           </Banner>
         ) : null}
 
         {readOnly ? (
-          <Banner title="Solo puedes mirar este jardín">
+          <Banner title={tr('Solo puedes mirar este jardín', 'You can only view this garden')}>
             <AppText variant="small">
-              Ves sus plantas y cuidados, pero no puedes marcar tareas ni añadir plantas.
-            </AppText>
+              {tr('Ves sus plantas y cuidados, pero no puedes marcar tareas ni añadir plantas.', 'You see its plants and care, but you can\'t tick tasks or add plants.')}</AppText>
           </Banner>
         ) : null}
 
@@ -279,16 +281,16 @@ export default function GardenScreen() {
         {weather && tab === 'today' ? <WeatherStrip weather={weather} /> : null}
 
         {today && !offline && user && user.lat == null && plants?.length ? (
-          <Banner title="¿Dónde viven tus plantas?">
-            <AppText>Indica tu ubicación para saber si pueden estar fuera y avisarte de heladas.</AppText>
-            <Button label="Indicar ubicación" variant="outline" onPress={() => router.push('/profile')} />
+          <Banner title={tr('¿Dónde viven tus plantas?', 'Where do your plants live?')}>
+            <AppText>{tr('Indica tu ubicación para saber si pueden estar fuera y avisarte de heladas.', 'Set your location so we can tell you if they can go outside and warn you about frost.')}</AppText>
+            <Button label={tr('Indicar ubicación', 'Set location')} variant="outline" onPress={() => router.push('/profile')} />
           </Banner>
         ) : null}
 
         {notifAsk && plants?.length ? (
-          <Banner title="Activa los avisos">
-            <AppText>Te avisaremos el día que toque regar, abonar o trasplantar, y si va a helar.</AppText>
-            <Button label="Activar avisos" variant="outline" onPress={askNotifications} />
+          <Banner title={tr('Activa los avisos', 'Turn on reminders')}>
+            <AppText>{tr('Te avisaremos el día que toque regar, abonar o trasplantar, y si va a helar.', 'We\'ll remind you on the day to water, fertilize or repot, and if there\'s going to be frost.')}</AppText>
+            <Button label={tr('Activar avisos', 'Turn on reminders')} variant="outline" onPress={askNotifications} />
           </Banner>
         ) : null}
 
@@ -298,27 +300,27 @@ export default function GardenScreen() {
             <AppText color={colors.berry} center>
               {error}
             </AppText>
-            <Button label="Reintentar" variant="outline" onPress={load} />
+            <Button label={tr('Reintentar', 'Retry')} variant="outline" onPress={load} />
           </View>
         ) : null}
 
         {tab === 'today' && today ? (
           tasks.length === 0 ? (
             <EmptyState
-              title={plants?.length ? 'Todo en orden' : 'Nada que regar hoy'}
+              title={plants?.length ? tr('Todo en orden', 'All good') : tr('Nada que regar hoy', 'Nothing to water today')}
               message={
                 plants?.length
-                  ? 'No hay nada que hacer en los próximos 7 días. Disfruta del jardín.'
-                  : 'Cuando añadas plantas, aquí verás lo que toca regar hoy y en los próximos días.'
+                  ? tr('No hay nada que hacer en los próximos 7 días. Disfruta del jardín.', 'Nothing to do in the next 7 days. Enjoy the garden.')
+                  : tr('Cuando añadas plantas, aquí verás lo que toca regar hoy y en los próximos días.', 'Once you add plants, you\'ll see here what needs watering today and in the coming days.')
               }
             />
           ) : (
             <>
-              {renderGroup('Atrasadas', late, colors.berry)}
-              {renderGroup('Hoy', now)}
-              {renderGroup('Próximamente', upcoming)}
+              {renderGroup(tr('Atrasadas', 'Overdue'), late, colors.berry)}
+              {renderGroup(tr('Hoy', 'Today'), now)}
+              {renderGroup(tr('Próximamente', 'Coming up'), upcoming)}
               {pendingNow > 1 && !readOnly ? (
-                <Button label={`Completar todo (${pendingNow})`} onPress={doCompleteAll} loading={completingAll} />
+                <Button label={tr(`Completar todo (${pendingNow})`, `Complete all (${pendingNow})`)} onPress={doCompleteAll} loading={completingAll} />
               ) : null}
             </>
           )
@@ -326,7 +328,7 @@ export default function GardenScreen() {
 
         {tab === 'plants' && plants ? (
           plants.length === 0 ? (
-            <EmptyState title="Tu jardín está esperando" message="Pulsa el botón + para añadir tu primera planta." />
+            <EmptyState title={tr('Tu jardín está esperando', 'Your garden is waiting')} message={tr('Pulsa el botón + para añadir tu primera planta.', 'Tap the + button to add your first plant.')} />
           ) : (
             <View style={styles.grid}>
               {plants.map((p) => (
@@ -342,14 +344,14 @@ export default function GardenScreen() {
       {readOnly ? null : <Fab onPress={() => router.push('/add')} />}
       <ActionSheet
         visible={switching}
-        title="Tus jardines"
+        title={tr('Tus jardines', 'Your gardens')}
         onClose={() => setSwitching(false)}
         actions={[
           ...gardens.map((g) => ({
-            label: `${g.id === gardenId ? '✓ ' : ''}${gardenLabel(g)}${g.role === 'viewer' ? ' · solo mirar' : ''}`,
+            label: `${g.id === gardenId ? '✓ ' : ''}${gardenLabel(g)}${g.role === 'viewer' ? tr(' · solo mirar', ' · view only') : ''}`,
             onPress: () => void switchGarden(g.id),
           })),
-          { label: '⚙ Gestionar jardines', onPress: () => router.push('/gardens') },
+          { label: tr('⚙ Gestionar jardines', '⚙ Manage gardens'), onPress: () => router.push('/gardens') },
         ]}
       />
       <SnoozeSheet plantName={snoozeFor?.plantName ?? null} onPick={snooze} onClose={() => setSnoozeFor(null)} />
@@ -360,6 +362,8 @@ export default function GardenScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.parchment },
   header: { paddingHorizontal: space.lg, paddingTop: space.md, gap: space.xs },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
+  title: { flex: 1 },
   gardenRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: space.xs },
   content: { padding: space.lg, paddingBottom: 120, gap: space.lg },
   loader: { marginTop: space.xl },

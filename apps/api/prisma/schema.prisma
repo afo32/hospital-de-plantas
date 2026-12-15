@@ -31,6 +31,8 @@ model User {
   notifyGarden Boolean  @default(true)
   /// Jardín que se ve en "Mi jardín" (null = el primero)
   activeGardenId String? @db.Uuid
+  /// Idioma de la app (es | en): avisos push y contenido de la IA
+  language       String  @default("es")
   /// Hospital de Plantas+ activo hasta esta fecha (lo actualiza RevenueCat); null = sin suscripción
   premiumUntil   DateTime?
   /// Producto de la suscripción (mensual o anual)
@@ -139,6 +141,8 @@ model Species {
   id             String   @id @default(uuid()) @db.Uuid
   scientificName String   @unique
   commonNames    String[]
+  /// Nombres comunes en inglés
+  commonNamesEn  String[] @default([])
   family         String?
   /// helechos, cactáceas, suculentas… (valores de PLANT_CATEGORIES)
   category       String
@@ -150,6 +154,9 @@ model Species {
   /// Ficha Info en español generada con IA
   profileEs      Json?
   profileVersion Int      @default(0)
+  /// Ficha Info en inglés generada con IA
+  profileEn        Json?
+  profileEnVersion Int    @default(0)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
@@ -265,6 +272,8 @@ model Diagnosis {
   result     Json?
   /// questions | done | resolved
   status     String    @default("questions")
+  /// Idioma en que Claude escribe las preguntas y el resultado (es | en)
+  language   String    @default("es")
   /// Quién hizo la revisión
   createdById String?  @db.Uuid
   followUpAt DateTime?
@@ -281,12 +290,14 @@ model PropagationGuide {
   speciesId String   @db.Uuid
   /// seed | cutting | division | layering
   method    String
+  /// Idioma de la guía (es | en)
+  language  String   @default("es")
   guide     Json
   version   Int      @default(1)
   createdAt DateTime @default(now())
   species   Species  @relation(fields: [speciesId], references: [id], onDelete: Cascade)
 
-  @@unique([speciesId, method])
+  @@unique([speciesId, method, language])
 }
 
 /// Una crianza en curso: siembra, esqueje, división o acodo

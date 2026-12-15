@@ -1,3 +1,5 @@
+import { loc } from '@hdp/shared';
+import { tr } from '@hdp/shared';
 import { PROPAGATION_METHODS, type PropagationSummary } from '@hdp/shared';
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
@@ -16,7 +18,7 @@ import { imageSource } from '@/lib/media';
 import { getPropagations } from '@/lib/propagation';
 import { colors, radius, space } from '@/theme/tokens';
 
-const methodLabel = (m: string) => PROPAGATION_METHODS.find((x) => x.value === m)?.label ?? m;
+const methodLabel = (m: string) => (() => { const x = PROPAGATION_METHODS.find((i) => i.value === m); return x ? loc(x) : m; })();
 
 /** Pestaña "Crianza": siembras, esquejes, divisiones y acodos en marcha. */
 export default function CrianzaScreen() {
@@ -36,7 +38,7 @@ export default function CrianzaScreen() {
       setOffline(res.offline);
       setError('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudieron cargar tus crianzas');
+      setError(err instanceof Error ? err.message : tr('No se pudieron cargar tus crianzas', 'Couldn\'t load your propagations'));
     }
   }, [gardenId]);
 
@@ -51,16 +53,15 @@ export default function CrianzaScreen() {
 
   return (
     <Screen
-      title="Crianza"
-      subtitle="De la semilla a la planta"
-      floating={readOnly || offline ? null : <Fab label="Nueva crianza" onPress={() => router.push('/crianza/nueva')} />}
+      title={tr('Crianza', 'Propagation')}
+      subtitle={tr('De la semilla a la planta', 'From seed to plant')}
+      floating={readOnly || offline ? null : <Fab label={tr('Nueva crianza', 'New propagation')} onPress={() => router.push('/crianza/nueva')} />}
     >
       <View style={styles.content}>
         {offline ? (
-          <Banner tone="warning" title="Sin conexión">
+          <Banner tone="warning" title={tr('Sin conexión', 'Offline')}>
             <AppText variant="small" color={colors.berry}>
-              Estás viendo los últimos datos guardados.
-            </AppText>
+              {tr('Estás viendo los últimos datos guardados.', 'You\'re viewing the last saved data.')}</AppText>
           </Banner>
         ) : null}
         {error ? (
@@ -68,17 +69,17 @@ export default function CrianzaScreen() {
             <AppText color={colors.berry} center>
               {error}
             </AppText>
-            <Button label="Reintentar" variant="outline" onPress={load} />
+            <Button label={tr('Reintentar', 'Retry')} variant="outline" onPress={load} />
           </View>
         ) : !items ? (
           <ActivityIndicator color={colors.moss} />
         ) : items.length === 0 ? (
           <>
             <EmptyState
-              title="Aún no crías ninguna planta"
-              message="Siembra semillas, enraíza esquejes, divide una mata o haz un acodo. Te guiamos etapa por etapa, con avisos, hasta que sea una planta para tu jardín."
+              title={tr('Aún no crías ninguna planta', 'You\'re not propagating any plants yet')}
+              message={tr('Siembra semillas, enraíza esquejes, divide una mata o haz un acodo. Te guiamos etapa por etapa, con avisos, hasta que sea una planta para tu jardín.', 'Sow seeds, root cuttings, divide a clump or try layering. We guide you stage by stage, with reminders, until it\'s a plant for your garden.')}
             />
-            {!readOnly ? <Button label="Empezar una crianza" onPress={() => router.push('/crianza/nueva')} /> : null}
+            {!readOnly ? <Button label={tr('Empezar una crianza', 'Start a propagation')} onPress={() => router.push('/crianza/nueva')} /> : null}
           </>
         ) : (
           <>
@@ -87,7 +88,7 @@ export default function CrianzaScreen() {
             ))}
             {finished.length ? (
               <Button
-                label={showDone ? 'Ocultar terminadas' : `Ver terminadas (${finished.length})`}
+                label={showDone ? tr('Ocultar terminadas', 'Hide finished') : tr(`Ver terminadas (${finished.length})`, `Show finished (${finished.length})`)}
                 variant="ghost"
                 onPress={() => setShowDone((v) => !v)}
               />
@@ -120,17 +121,17 @@ function PropagationCard({ p }: { p: PropagationSummary }) {
             {p.name}
           </AppText>
           <AppText variant="small" color={colors.barkSoft}>
-            {methodLabel(p.method)} · día {p.day}
-            {p.successCount != null ? ` · ${p.successCount} de ${p.count} adelante` : ` · ${p.count}`}
+            {methodLabel(p.method)} {tr(' · día ', ' · day ')}{p.day}
+            {p.successCount != null ? tr(` · ${p.successCount} de ${p.count} adelante`, ` · ${p.successCount} of ${p.count} thriving`) : ` · ${p.count}`}
           </AppText>
           <View style={styles.chips}>
-            {p.status === 'done' ? <Chip label="Terminada" tone="moss" /> : null}
-            {p.status === 'failed' ? <Chip label="No salió" tone="muted" /> : null}
+            {p.status === 'done' ? <Chip label={tr('Terminada', 'Finished')} tone="moss" /> : null}
+            {p.status === 'failed' ? <Chip label={tr('No salió', 'Didn\'t work out')} tone="muted" /> : null}
             {p.status === 'active' ? (
-              <Chip label={`Etapa ${p.stageIndex + 1} de ${p.stageCount}: ${p.stageTitle}`} tone="gold" />
+              <Chip label={tr(`Etapa ${p.stageIndex + 1} de ${p.stageCount}: ${p.stageTitle}`, `Stage ${p.stageIndex + 1} of ${p.stageCount}: ${p.stageTitle}`)} tone="gold" />
             ) : null}
             {p.dueTasks ? <Chip label={`${p.dueTasks} ${p.dueTasks === 1 ? 'tarea' : 'tareas'} hoy`} tone="water" /> : null}
-            {late ? <Chip label="¿Ya toca pasar de etapa?" tone="berry" /> : null}
+            {late ? <Chip label={tr('¿Ya toca pasar de etapa?', 'Time for the next stage?')} tone="berry" /> : null}
           </View>
         </View>
       </View>

@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import type { Reminders } from '@hdp/shared';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
@@ -31,18 +32,18 @@ function configure() {
   });
   if (Platform.OS === 'android') {
     void Notifications.setNotificationChannelAsync(CHANNEL_TASKS, {
-      name: 'Riego y cuidados',
+      name: tr('Riego y cuidados', 'Watering and care'),
       importance: Notifications.AndroidImportance.DEFAULT,
       lightColor: '#4F6B3A',
     });
     void Notifications.setNotificationChannelAsync(CHANNEL_WEATHER, {
-      name: 'Alertas de clima',
+      name: tr('Alertas de clima', 'Weather alerts'),
       importance: Notifications.AndroidImportance.HIGH,
       lightColor: '#9C3D2E',
     });
     void Notifications.setNotificationChannelAsync(CHANNEL_GARDEN, {
-      name: 'Tu jardín compartido',
-      description: 'Cuando alguien riega, añade una planta o revisa su salud',
+      name: tr('Tu jardín compartido', 'Your shared garden'),
+      description: tr('Cuando alguien riega, añade una planta o revisa su salud', 'When someone waters, adds a plant or checks its health'),
       importance: Notifications.AndroidImportance.DEFAULT,
       lightColor: '#B8893B',
     });
@@ -60,7 +61,7 @@ export async function ensureNotificationPermission(ask = true): Promise<boolean>
 }
 
 const list = (names: string[]) =>
-  names.length <= 3 ? names.join(', ') : `${names.slice(0, 3).join(', ')} y ${names.length - 3} más`;
+  names.length <= 3 ? names.join(', ') : tr(`${names.slice(0, 3).join(', ')} y ${names.length - 3} más`, `${names.slice(0, 3).join(', ')} and ${names.length - 3} more`);
 
 function at(day: string, hour: number): Date {
   const [y, m, d] = day.split('-').map(Number);
@@ -72,10 +73,10 @@ export function buildNotifications(r: Reminders, now = new Date()) {
   const out: { date: Date; title: string; body: string; channelId: string }[] = [];
   for (const d of r.days) {
     const lines: string[] = [];
-    if (r.notifyWater && d.water.length) lines.push(`Regar: ${list(d.water)}`);
-    if (r.notifyCare && d.fertilize.length) lines.push(`Abonar: ${list(d.fertilize)}`);
-    if (r.notifyCare && d.repot.length) lines.push(`Trasplantar: ${list(d.repot)}`);
-    if (r.notifyCare && d.checkup.length) lines.push(`Revisar su salud: ${list(d.checkup)}`);
+    if (r.notifyWater && d.water.length) lines.push(tr(`Regar: ${list(d.water)}`, `Water: ${list(d.water)}`));
+    if (r.notifyCare && d.fertilize.length) lines.push(tr(`Abonar: ${list(d.fertilize)}`, `Fertilize: ${list(d.fertilize)}`));
+    if (r.notifyCare && d.repot.length) lines.push(tr(`Trasplantar: ${list(d.repot)}`, `Repot: ${list(d.repot)}`));
+    if (r.notifyCare && d.checkup.length) lines.push(tr(`Revisar su salud: ${list(d.checkup)}`, `Check health: ${list(d.checkup)}`));
     if (r.notifyCare) for (const line of d.propagation) lines.push(`🌱 ${line}`);
     if (r.notifyCare) for (const line of d.arrival) lines.push(`🪴 ${line}`);
     if (!lines.length) continue;
@@ -86,8 +87,8 @@ export function buildNotifications(r: Reminders, now = new Date()) {
       date,
       title:
         d.water.length && r.notifyWater
-          ? `🌿 Hoy toca regar ${d.water.length === 1 ? d.water[0] : `${d.water.length} plantas`}`
-          : `🌿 ${total === 1 ? 'Una tarea' : `${total} tareas`} en tu jardín`,
+          ? tr(`🌿 Hoy toca regar ${d.water.length === 1 ? d.water[0] : `${d.water.length} plantas`}`, `🌿 Time to water ${d.water.length === 1 ? d.water[0] : `${d.water.length} plants`}`)
+          : tr(`🌿 ${total === 1 ? 'Una tarea' : `${total} tareas`} en tu jardín`, `🌿 ${total === 1 ? 'One task' : `${total} tasks`} in your garden`),
       body: lines.join('\n'),
       channelId: CHANNEL_TASKS,
     });

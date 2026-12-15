@@ -18,7 +18,7 @@ import {
   type Weather,
   weatherLabel,
 } from '@hdp/shared';
-import { askStructured, imageBlock } from '../ai/ask.js';
+import { askStructured, imageBlock, languageRule } from '../ai/ask.js';
 import { diffDays, localDay } from '../common/days.js';
 import { env } from '../config/env.js';
 import type { PlantWithRelations } from '../garden/garden.service.js';
@@ -149,11 +149,11 @@ export class DiagnosisAi {
     return this.client !== null;
   }
 
-  async triage(facts: PlantFacts, photos: string[], symptoms: string | null): Promise<DiagnosisTriage> {
+  async triage(facts: PlantFacts, photos: string[], symptoms: string | null, lang: 'es' | 'en' = 'es'): Promise<DiagnosisTriage> {
     const started = Date.now();
     const out = await askStructured(this.client!, this.logger, {
       schema: diagnosisTriageSchema,
-      system: SYSTEM_PROMPT,
+      system: SYSTEM_PROMPT + languageRule(lang),
       maxTokens: 3000,
       timeoutMs: 120_000,
       content: [
@@ -169,7 +169,7 @@ ${symptoms?.trim() || 'No ha escrito nada; solo ha mandado las fotos.'}
 1. Describe con detalle lo que ves en las fotos.
 2. Da de 1 a 4 hipótesis, de más a menos probable.
 3. Haz de 3 a 6 preguntas que te ayuden a distinguir entre ellas. Pregunta solo lo que NO sabemos ya (no preguntes la medida de la maceta ni si tiene drenaje: ya lo sabes). Buenas preguntas: tipo de sustrato si no lo sabemos, si la tierra está húmeda a 3 cm, si queda agua en el plato o cubremacetas, olor de la tierra, cómo están las raíces si se pueden ver por abajo, desde cuándo pasa y si va a más, si afecta a hojas viejas o nuevas, cambios recientes (trasplante, cambio de sitio, calefacción, corrientes, sol directo), qué agua usa, si hay bichos o telillas en el envés.
-   Usa respuestas cerradas siempre que puedas, con opciones cortas, y añade "No lo sé" cuando tenga sentido. En "help" explica cómo comprobarlo en 1 frase.
+   Usa respuestas cerradas siempre que puedas, con opciones cortas, y añade "No lo sé" (o su traducción al idioma de la respuesta) cuando tenga sentido. En "help" explica cómo comprobarlo en 1 frase.
 Si no hay una planta en las fotos, pon isPlant = false, deja hipótesis y preguntas vacías y explícalo en observations.`,
         },
       ],
@@ -188,11 +188,12 @@ Si no hay una planta en las fotos, pon isPlant = false, deja hipótesis y pregun
     symptoms: string | null,
     triage: DiagnosisTriage,
     answers: DiagnosisAnswer[],
+    lang: 'es' | 'en' = 'es',
   ): Promise<DiagnosisResult> {
     const started = Date.now();
     const out = await askStructured(this.client!, this.logger, {
       schema: diagnosisResultSchema,
-      system: SYSTEM_PROMPT,
+      system: SYSTEM_PROMPT + languageRule(lang),
       maxTokens: 5000,
       timeoutMs: 150_000,
       content: [

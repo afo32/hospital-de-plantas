@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { labelOf, PROFILE_SECTIONS, TOXICITY_LEVELS, type SpeciesDetail } from '@hdp/shared';
 import { StyleSheet, View } from 'react-native';
 import { colors, radius, space } from '@/theme/tokens';
@@ -25,35 +26,33 @@ export function SpeciesProfileView({ profile, speciesId }: { profile: Profile; s
       <AppText color={colors.barkSoft}>{profile.difficultyReason}</AppText>
 
       <AppText variant="title" color={colors.mossDeep}>
-        De un vistazo
-      </AppText>
+        {tr('De un vistazo', 'At a glance')}</AppText>
       <View style={styles.grid}>
-        <Fact label="Riego" value={profile.quickFacts.watering} wide />
-        <Fact label="Tipo de sol" value={profile.quickFacts.sunType} />
+        <Fact label={tr('Riego', 'Watering')} value={profile.quickFacts.watering} wide />
+        <Fact label={tr('Tipo de sol', 'Sun type')} value={profile.quickFacts.sunType} />
         <Fact
-          label="Luz (lux)"
-          value={`${fmt(profile.quickFacts.lightLux.min)}–${fmt(profile.quickFacts.lightLux.max)}\nideal ${fmt(profile.quickFacts.lightLux.ideal)}`}
+          label={tr('Luz (lux)', 'Light (lux)')}
+          value={tr(`${fmt(profile.quickFacts.lightLux.min)}–${fmt(profile.quickFacts.lightLux.max)}\nideal ${fmt(profile.quickFacts.lightLux.ideal)}`, `${fmt(profile.quickFacts.lightLux.min)}–${fmt(profile.quickFacts.lightLux.max)}\nideal ${fmt(profile.quickFacts.lightLux.ideal)}`)}
         />
-        <Fact label="Tipo de planta" value={profile.quickFacts.plantType} />
-        <Fact label="Exposición" value={profile.quickFacts.sunExposure} />
-        <Fact label="Tamaño adulto" value={profile.quickFacts.matureSize} wide />
-        <Fact label="Suelo" value={profile.quickFacts.soilType} />
-        <Fact label="pH del suelo" value={profile.quickFacts.soilPh} />
-        <Fact label="Floración" value={profile.quickFacts.bloomTime} />
-        <Fact label="Colores" value={profile.quickFacts.colors} />
+        <Fact label={tr('Tipo de planta', 'Plant type')} value={profile.quickFacts.plantType} />
+        <Fact label={tr('Exposición', 'Exposure')} value={profile.quickFacts.sunExposure} />
+        <Fact label={tr('Tamaño adulto', 'Mature size')} value={profile.quickFacts.matureSize} wide />
+        <Fact label={tr('Suelo', 'Soil')} value={profile.quickFacts.soilType} />
+        <Fact label={tr('pH del suelo', 'Soil pH')} value={profile.quickFacts.soilPh} />
+        <Fact label={tr('Floración', 'Flowering')} value={profile.quickFacts.bloomTime} />
+        <Fact label={tr('Colores', 'Colours')} value={profile.quickFacts.colors} />
         <Fact
-          label="Rusticidad"
-          value={`${profile.quickFacts.hardinessZones}\nmín. ${profile.quickFacts.minTempC} °C`}
+          label={tr('Rusticidad', 'Hardiness')}
+          value={tr(`${profile.quickFacts.hardinessZones}\nmín. ${profile.quickFacts.minTempC} °C`, `${profile.quickFacts.hardinessZones}\nmin. ${profile.quickFacts.minTempC} °C`)}
         />
-        <Fact label="Origen" value={profile.quickFacts.nativeArea} />
+        <Fact label={tr('Origen', 'Origin')} value={profile.quickFacts.nativeArea} />
       </View>
 
       <AppText variant="title" color={colors.mossDeep}>
-        Toxicidad
-      </AppText>
+        {tr('Toxicidad', 'Toxicity')}</AppText>
       <Card>
         <ToxRow
-          who="Personas"
+          who={tr('Personas', 'People')}
           level={profile.quickFacts.toxicityHumans.level}
           text={profile.quickFacts.toxicityHumans.details}
         />
@@ -63,8 +62,7 @@ export function SpeciesProfileView({ profile, speciesId }: { profile: Profile; s
       </Card>
 
       <AppText variant="title" color={colors.mossDeep}>
-        Guía de cultivo
-      </AppText>
+        {tr('Guía de cultivo', 'Growing guide')}</AppText>
       {PROFILE_SECTIONS.map(({ key, title: sectionTitle }) => (
         <Collapsible key={key} title={sectionTitle} initiallyOpen={key === 'description'}>
           {key === 'herbalism' ? (
@@ -73,9 +71,9 @@ export function SpeciesProfileView({ profile, speciesId }: { profile: Profile; s
                 ⚠ {profile.herbalism.warning}
               </AppText>
               <AppText variant="small" color={colors.barkSoft}>
-                Comestible: {profile.herbalism.edible ? 'sí' : 'no'} · En infusión:{' '}
-                {profile.herbalism.usableForTea ? 'sí' : 'no'}. Consulta a un profesional antes de cualquier uso
-                medicinal, en embarazo o con mascotas.
+                {tr('Comestible: ', 'Edible: ')}{profile.herbalism.edible ? tr('sí', 'yes') : 'no'} {tr(' · En infusión:', ' · As a tea:')}{' '}
+                {profile.herbalism.usableForTea ? tr('sí', 'yes') : 'no'}
+                {tr('. Consulta a un profesional antes de cualquier uso medicinal, en embarazo o con mascotas.', '. Ask a professional before any medicinal use, during pregnancy or with pets.')}
               </AppText>
             </View>
           ) : null}
@@ -84,15 +82,14 @@ export function SpeciesProfileView({ profile, speciesId }: { profile: Profile; s
       ))}
 
       <AppText variant="small" color={colors.barkSoft} center>
-        Ficha elaborada con IA a partir de fuentes botánicas. Revísala con sentido común.
-      </AppText>
-      {speciesId ? <ReportLink target={{ targetType: 'profile', targetId: speciesId }} label="Informar de un error en esta ficha" /> : null}
+        {tr('Ficha elaborada con IA a partir de fuentes botánicas. Revísala con sentido común.', 'Profile written by AI from botanical sources. Use common sense.')}</AppText>
+      {speciesId ? <ReportLink target={{ targetType: 'profile', targetId: speciesId }} label={tr('Informar de un error en esta ficha', 'Report a mistake in this profile')} /> : null}
     </>
   );
 }
 
 function fmt(n: number) {
-  return n.toLocaleString('es-ES');
+  return n.toLocaleString(tr('es-ES', 'en-GB'));
 }
 
 export function Tag({ text, strong }: { text: string; strong?: boolean }) {

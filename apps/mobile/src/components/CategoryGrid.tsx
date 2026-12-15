@@ -1,3 +1,4 @@
+import { loc } from '@hdp/shared';
 import { PLANT_CATEGORIES, type PlantCategory } from '@hdp/shared';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { colors, radius, space } from '@/theme/tokens';
@@ -23,7 +24,7 @@ export function CategoryGrid({ selected, onSelect }: Props) {
             style={({ pressed }) => [styles.chip, active && styles.active, pressed && styles.pressed]}
           >
             <AppText variant="label" color={active ? colors.vellum : colors.bark}>
-              {cat.label}
+              {loc(cat)}
             </AppText>
           </Pressable>
         );

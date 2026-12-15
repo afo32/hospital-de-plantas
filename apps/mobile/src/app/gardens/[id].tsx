@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import {
   type ActivityItem,
   type GardenDetail,
@@ -50,7 +51,7 @@ function confirmAction(title: string, message: string, label: string, onYes: () 
     return;
   }
   Alert.alert(title, message, [
-    { text: 'Cancelar', style: 'cancel' },
+    { text: tr('Cancelar', 'Cancel'), style: 'cancel' },
     { text: label, style: 'destructive', onPress: onYes },
   ]);
 }
@@ -75,7 +76,7 @@ export default function GardenScreen() {
       setActivity(a);
       setError('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo cargar el jardín');
+      setError(err instanceof Error ? err.message : tr('No se pudo cargar el jardín', 'Couldn\'t load the garden'));
     }
   }, [id]);
 
@@ -84,13 +85,13 @@ export default function GardenScreen() {
   }, [load]);
 
   const fail = (title: string) => (err: unknown) =>
-    Alert.alert(title, err instanceof Error ? err.message : 'Inténtalo de nuevo.');
+    Alert.alert(title, err instanceof Error ? err.message : tr('Inténtalo de nuevo.', 'Try again.'));
 
   const shareInvite = async (invite: Invite) => {
-    const message = `Te invito a mi jardín «${detail?.garden.name}» en Hospital de Plantas 🌿\n\nAbre este enlace con la app instalada:\n${invite.link}\n\nO en la app ve a Perfil → Unirme con un código y escribe: ${invite.code}\n\n(Caduca en 7 días)`;
+    const message = tr(`Te invito a mi jardín «${detail?.garden.name}» en Hospital de Plantas 🌿\n\nAbre este enlace con la app instalada:\n${invite.link}\n\nO en la app ve a Perfil → Unirme con un código y escribe: ${invite.code}\n\n(Caduca en 7 días)`, `I'm inviting you to my garden “${detail?.garden.name}” on Hospital de Plantas 🌿\n\nOpen this link with the app installed:\n${invite.link}\n\nOr in the app go to Profile → Join with a code and type: ${invite.code}\n\n(Expires in 7 days)`);
     if (Platform.OS === 'web') {
       await globalThis.navigator?.clipboard?.writeText(message).catch(() => undefined);
-      Alert.alert('Copiado', 'El mensaje de invitación está en el portapapeles.');
+      Alert.alert(tr('Copiado', 'Copied'), tr('El mensaje de invitación está en el portapapeles.', 'The invitation message is on the clipboard.'));
       return;
     }
     await Share.share({ message }).catch(() => undefined);
@@ -98,10 +99,10 @@ export default function GardenScreen() {
 
   const invite = () =>
     setSheet({
-      title: 'Invitar a alguien',
-      message: 'Elige qué podrá hacer. La invitación sirve para una persona y caduca en 7 días.',
+      title: tr('Invitar a alguien', 'Invite someone'),
+      message: tr('Elige qué podrá hacer. La invitación sirve para una persona y caduca en 7 días.', 'Choose what they can do. The invitation works for one person and expires in 7 days.'),
       actions: (['editor', 'viewer'] as const).map((role) => ({
-        label: role === 'editor' ? 'Puede cuidar: regar, añadir plantas, notas…' : 'Solo mirar: ve las plantas, sin cambiar nada',
+        label: role === 'editor' ? tr('Puede cuidar: regar, añadir plantas, notas…', 'Can care: water, add plants, notes…') : tr('Solo mirar: ve las plantas, sin cambiar nada', 'View only: sees the plants, can\'t change anything'),
         onPress: () => {
           setBusy(true);
           createInvite(id, role)
@@ -109,7 +110,7 @@ export default function GardenScreen() {
               setNewInvite(inv);
               void load();
             })
-            .catch(fail('No se pudo crear la invitación'))
+            .catch(fail(tr('No se pudo crear la invitación', 'Couldn\'t create the invitation')))
             .finally(() => setBusy(false));
         },
       })),
@@ -118,48 +119,48 @@ export default function GardenScreen() {
   const memberActions = (m: Member) =>
     setSheet({
       title: m.name,
-      message: `Ahora: ${ROLE_LABELS[m.role]}. ${ROLE_HINTS[m.role]}`,
+      message: tr(`Ahora: ${ROLE_LABELS[m.role]}. ${ROLE_HINTS[m.role]}`, `Now: ${ROLE_LABELS[m.role]}. ${ROLE_HINTS[m.role]}`),
       actions: [
         ...(m.role !== 'editor'
-          ? [{ label: 'Dar permiso para cuidar', onPress: () => void setMemberRole(id, m.userId, 'editor').then(setDetail).catch(fail('No se pudo cambiar')) }]
+          ? [{ label: tr('Dar permiso para cuidar', 'Give permission to care'), onPress: () => void setMemberRole(id, m.userId, 'editor').then(setDetail).catch(fail(tr('No se pudo cambiar', 'Couldn\'t change it'))) }]
           : []),
         ...(m.role !== 'viewer'
-          ? [{ label: 'Dejar solo para mirar', onPress: () => void setMemberRole(id, m.userId, 'viewer').then(setDetail).catch(fail('No se pudo cambiar')) }]
+          ? [{ label: tr('Dejar solo para mirar', 'Set to view only'), onPress: () => void setMemberRole(id, m.userId, 'viewer').then(setDetail).catch(fail(tr('No se pudo cambiar', 'Couldn\'t change it'))) }]
           : []),
         {
-          label: 'Quitar del jardín',
+          label: tr('Quitar del jardín', 'Remove from garden'),
           destructive: true,
           onPress: () =>
-            confirmAction('Quitar del jardín', `${m.name} dejará de ver este jardín.`, 'Quitar', () =>
-              void removeMember(id, m.userId).then(load).catch(fail('No se pudo quitar')),
+            confirmAction(tr('Quitar del jardín', 'Remove from garden'), tr(`${m.name} dejará de ver este jardín.`, `${m.name} will no longer see this garden.`), tr('Quitar', 'Remove'), () =>
+              void removeMember(id, m.userId).then(load).catch(fail(tr('No se pudo quitar', 'Couldn\'t remove'))),
             ),
         },
       ],
     });
 
   const leave = () =>
-    confirmAction('Salir del jardín', 'Dejarás de ver sus plantas. Para volver necesitarás otra invitación.', 'Salir', async () => {
+    confirmAction(tr('Salir del jardín', 'Leave garden'), tr('Dejarás de ver sus plantas. Para volver necesitarás otra invitación.', 'You\'ll stop seeing its plants. You\'ll need another invitation to come back.'), tr('Salir', 'Leave'), async () => {
       try {
         await removeMember(id, user!.id);
         await reloadUser();
         router.navigate('/');
       } catch (err) {
-        fail('No se pudo salir')(err);
+        fail(tr('No se pudo salir', 'Couldn\'t leave'))(err);
       }
     });
 
   const remove = () =>
     confirmAction(
-      'Borrar el jardín',
-      `Se borrarán sus ${detail?.garden.plantCount ?? 0} plantas con sus cuidados, notas y fotos, para todas las personas. No se puede deshacer.`,
-      'Borrar',
+      tr('Borrar el jardín', 'Delete garden'),
+      tr(`Se borrarán sus ${detail?.garden.plantCount ?? 0} plantas con sus cuidados, notas y fotos, para todas las personas. No se puede deshacer.`, `Its ${detail?.garden.plantCount ?? 0} plants with their care, notes and photos will be deleted for everyone. This can't be undone.`),
+      tr('Borrar', 'Delete'),
       async () => {
         try {
           await deleteGarden(id);
           await reloadUser();
           router.navigate('/');
         } catch (err) {
-          fail('No se pudo borrar')(err);
+          fail(tr('No se pudo borrar', 'Couldn\'t delete'))(err);
         }
       },
     );
@@ -172,7 +173,7 @@ export default function GardenScreen() {
             <AppText color={colors.berry} center>
               {error}
             </AppText>
-            <Button label="Reintentar" onPress={load} />
+            <Button label={tr('Reintentar', 'Retry')} onPress={load} />
           </>
         ) : (
           <ActivityIndicator color={colors.moss} size="large" />
@@ -195,7 +196,7 @@ export default function GardenScreen() {
             {gardenLabel(garden)}
           </AppText>
           <AppText variant="small" color={colors.barkSoft}>
-            {garden.plantCount} {garden.plantCount === 1 ? 'planta' : 'plantas'} · tú: {ROLE_LABELS[garden.role].toLowerCase()}
+            {garden.plantCount} {garden.plantCount === 1 ? 'planta' : 'plantas'} {tr(' · tú: ', ' · you: ')}{ROLE_LABELS[garden.role].toLowerCase()}
           </AppText>
         </View>
         {owner ? (
@@ -208,14 +209,13 @@ export default function GardenScreen() {
             accessibilityRole="button"
           >
             <AppText variant="label" color={colors.moss}>
-              Cambiar nombre
-            </AppText>
+              {tr('Cambiar nombre', 'Rename')}</AppText>
           </Pressable>
         ) : null}
       </View>
       {!active ? (
         <Button
-          label="Ver este jardín en Mi jardín"
+          label={tr('Ver este jardín en Mi jardín', 'See this garden in My garden')}
           variant="outline"
           onPress={() => void updateMe({ activeGardenId: garden.id }).then(() => router.navigate('/'))}
         />
@@ -224,8 +224,7 @@ export default function GardenScreen() {
 
       {/* Personas */}
       <AppText variant="heading" color={colors.mossDeep}>
-        Personas
-      </AppText>
+        {tr('Personas', 'People')}</AppText>
       <Card style={styles.list}>
         {members.map((m, i) => (
           <Pressable
@@ -243,10 +242,10 @@ export default function GardenScreen() {
             <View style={styles.flex}>
               <AppText variant="bodyStrong">
                 {m.name}
-                {m.isMe ? ' (tú)' : ''}
+                {m.isMe ? tr(' (tú)', ' (you)') : ''}
               </AppText>
               <AppText variant="small" color={colors.barkSoft}>
-                Desde {dateTimeLabel(m.joinedAt).split(' · ')[0]}
+                {tr('Desde ', 'Since ')}{dateTimeLabel(m.joinedAt).split(' · ')[0]}
               </AppText>
             </View>
             <Chip label={ROLE_LABELS[m.role]} tone={roleTone(m.role)} />
@@ -261,12 +260,11 @@ export default function GardenScreen() {
 
       {owner ? (
         <>
-          <Button label="👥 Invitar a alguien" onPress={invite} loading={busy} />
+          <Button label={tr('👥 Invitar a alguien', '👥 Invite someone')} onPress={invite} loading={busy} />
           {invites.length ? (
             <Card style={styles.list}>
               <AppText variant="label" color={colors.gold}>
-                INVITACIONES SIN USAR
-              </AppText>
+                {tr('INVITACIONES SIN USAR', 'UNUSED INVITATIONS')}</AppText>
               {invites.map((inv) => (
                 <View key={inv.id} style={styles.invite}>
                   <View style={styles.flex}>
@@ -274,23 +272,21 @@ export default function GardenScreen() {
                       {inv.code}
                     </AppText>
                     <AppText variant="small" color={colors.barkSoft}>
-                      {ROLE_LABELS[inv.role]} · caduca el {dateTimeLabel(inv.expiresAt).split(' · ')[0]}
+                      {ROLE_LABELS[inv.role]} {tr(' · caduca el ', ' · expires ')}{dateTimeLabel(inv.expiresAt).split(' · ')[0]}
                     </AppText>
                   </View>
                   <Pressable onPress={() => void shareInvite(inv)} hitSlop={8} accessibilityRole="button">
                     <AppText variant="label" color={colors.moss}>
-                      Enviar
-                    </AppText>
+                      {tr('Enviar', 'Send')}</AppText>
                   </Pressable>
                   <Pressable
-                    onPress={() => void deleteInvite(inv.id).then(load).catch(fail('No se pudo borrar'))}
+                    onPress={() => void deleteInvite(inv.id).then(load).catch(fail(tr('No se pudo borrar', 'Couldn\'t delete')))}
                     hitSlop={8}
                     accessibilityRole="button"
-                    accessibilityLabel={`Anular ${inv.code}`}
+                    accessibilityLabel={tr(`Anular ${inv.code}`, `Cancel ${inv.code}`)}
                   >
                     <AppText variant="label" color={colors.berry}>
-                      Anular
-                    </AppText>
+                      {tr('Anular', 'Cancel')}</AppText>
                   </Pressable>
                 </View>
               ))}
@@ -301,12 +297,11 @@ export default function GardenScreen() {
 
       {/* Actividad */}
       <AppText variant="heading" color={colors.mossDeep}>
-        Actividad
-      </AppText>
+        {tr('Actividad', 'Activity')}</AppText>
       {!activity ? (
         <ActivityIndicator color={colors.moss} />
       ) : activity.length === 0 ? (
-        <AppText color={colors.barkSoft}>Aún no ha pasado nada en los últimos 30 días.</AppText>
+        <AppText color={colors.barkSoft}>{tr('Aún no ha pasado nada en los últimos 30 días.', 'Nothing has happened in the last 30 days.')}</AppText>
       ) : (
         <Card style={styles.list}>
           {activity.map((a, i) => (
@@ -332,9 +327,9 @@ export default function GardenScreen() {
 
       <View style={styles.danger}>
         {owner ? (
-          <Button label="Borrar este jardín" variant="danger" onPress={remove} />
+          <Button label={tr('Borrar este jardín', 'Delete this garden')} variant="danger" onPress={remove} />
         ) : (
-          <Button label="Salir del jardín" variant="danger" onPress={leave} />
+          <Button label={tr('Salir del jardín', 'Leave garden')} variant="danger" onPress={leave} />
         )}
       </View>
 
@@ -351,22 +346,19 @@ export default function GardenScreen() {
         <View style={styles.backdrop}>
           <Card style={styles.modal}>
             <AppText variant="heading" color={colors.mossDeep} center>
-              Invitación lista
-            </AppText>
+              {tr('Invitación lista', 'Invitation ready')}</AppText>
             <AppText color={colors.barkSoft} center>
-              Envíasela por WhatsApp o por donde quieras. Con la app instalada, el enlace abre la invitación; si no, puede
-              escribir el código en Perfil → Unirme con un código.
-            </AppText>
+              {tr('Envíasela por WhatsApp o por donde quieras. Con la app instalada, el enlace abre la invitación; si no, puede escribir el código en Perfil → Unirme con un código.', 'Send it on WhatsApp or however you like. With the app installed, the link opens the invitation; otherwise they can type the code in Profile → Join with a code.')}</AppText>
             <View style={styles.bigCode}>
               <AppText variant="title" color={colors.mossDeep} center style={styles.code}>
                 {newInvite?.code}
               </AppText>
             </View>
             <AppText variant="small" color={colors.barkSoft} center>
-              {newInvite ? `${ROLE_LABELS[newInvite.role]} · sirve para una persona · caduca en 7 días` : ''}
+              {newInvite ? tr(`${ROLE_LABELS[newInvite.role]} · sirve para una persona · caduca en 7 días`, `${ROLE_LABELS[newInvite.role]} · works for one person · expires in 7 days`) : ''}
             </AppText>
-            <Button label="Enviar invitación" onPress={() => newInvite && void shareInvite(newInvite)} />
-            <Button label="Hecho" variant="ghost" onPress={() => setNewInvite(null)} />
+            <Button label={tr('Enviar invitación', 'Send invitation')} onPress={() => newInvite && void shareInvite(newInvite)} />
+            <Button label={tr('Hecho', 'Done')} variant="ghost" onPress={() => setNewInvite(null)} />
           </Card>
         </View>
       </Modal>
@@ -375,16 +367,15 @@ export default function GardenScreen() {
         <View style={styles.backdrop}>
           <Card style={styles.modal}>
             <AppText variant="heading" color={colors.mossDeep}>
-              Nombre del jardín
-            </AppText>
-            <TextField label="Nombre" value={name} onChangeText={setName} maxLength={40} autoFocus />
+              {tr('Nombre del jardín', 'Garden name')}</AppText>
+            <TextField label={tr('Nombre', 'Name')} value={name} onChangeText={setName} maxLength={40} autoFocus />
             <View style={styles.row}>
               <View style={styles.flex}>
-                <Button label="Cancelar" variant="ghost" onPress={() => setRenaming(false)} />
+                <Button label={tr('Cancelar', 'Cancel')} variant="ghost" onPress={() => setRenaming(false)} />
               </View>
               <View style={styles.flex}>
                 <Button
-                  label="Guardar"
+                  label={tr('Guardar', 'Save')}
                   disabled={!name.trim()}
                   onPress={() => {
                     setRenaming(false);
@@ -393,7 +384,7 @@ export default function GardenScreen() {
                         setDetail(d);
                         void reloadUser();
                       })
-                      .catch(fail('No se pudo cambiar el nombre'));
+                      .catch(fail(tr('No se pudo cambiar el nombre', 'Couldn\'t rename')));
                   }}
                 />
               </View>

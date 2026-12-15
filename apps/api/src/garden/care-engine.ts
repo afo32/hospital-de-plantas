@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import type { CarePlan, Climate, SpeciesCare, Weather } from '@hdp/shared';
 import { addDays, diffDays, maxDay, minDay, monthName, monthOf, nextMonthStart } from '../common/days.js';
 
@@ -42,38 +43,38 @@ export type EngineInput = {
   plantName?: string;
 };
 
-const LIGHT_FACTOR: Record<string, [number, string]> = {
-  full_sun: [0.75, 'Mucho sol: se seca antes'],
-  partial_sun: [0.9, 'Sol parcial'],
+const LIGHT_FACTOR = (): Record<string, [number, string]> => ({
+  full_sun: [0.75, tr('Mucho sol: se seca antes', 'Lots of sun: dries out faster')],
+  partial_sun: [0.9, tr('Sol parcial', 'Partial sun')],
   bright_indirect: [1, ''],
-  low: [1.3, 'Poca luz: tarda más en secarse'],
-};
-const LOCATION_FACTOR: Record<string, [number, string]> = {
-  outdoor: [0.8, 'Exterior: viento y sol secan más'],
-  indoor_night_outdoor_day: [0.9, 'Fuera de día: se seca algo antes'],
+  low: [1.3, tr('Poca luz: tarda más en secarse', 'Low light: slower to dry out')],
+});
+const LOCATION_FACTOR = (): Record<string, [number, string]> => ({
+  outdoor: [0.8, tr('Exterior: viento y sol secan más', 'Outdoors: wind and sun dry it more')],
+  indoor_night_outdoor_day: [0.9, tr('Fuera de día: se seca algo antes', 'Outside by day: dries a little faster')],
   indoor: [1, ''],
-};
-const MATERIAL_FACTOR: Record<string, [number, string]> = {
-  terracotta: [0.8, 'Terracota: transpira y seca antes'],
-  fabric: [0.75, 'Maceta de tela: seca muy rápido'],
+});
+const MATERIAL_FACTOR = (): Record<string, [number, string]> => ({
+  terracotta: [0.8, tr('Terracota: transpira y seca antes', 'Terracotta: breathes and dries faster')],
+  fabric: [0.75, tr('Maceta de tela: seca muy rápido', 'Fabric pot: dries very fast')],
   plastic: [1, ''],
   glazed_ceramic: [1, ''],
   other: [1, ''],
-};
+});
 const WATER_FRACTION: Record<SpeciesCare['waterStyle'], number> = {
   keep_moist: 0.25,
   dry_top_2cm: 0.2,
   dry_top_half: 0.18,
   dry_fully: 0.12,
 };
-const WATER_HOWTO: Record<SpeciesCare['waterStyle'], string> = {
-  keep_moist: 'Que el sustrato no llegue a secarse: riega cuando la superficie empiece a perder humedad.',
-  dry_top_2cm: 'Riega cuando los 2 primeros cm estén secos (mete el dedo).',
-  dry_top_half: 'Riega cuando la mitad superior del sustrato esté seca.',
-  dry_fully: 'Riega solo cuando el sustrato esté seco del todo; en invierno, aún menos.',
-};
+const WATER_HOWTO = (): Record<SpeciesCare['waterStyle'], string> => ({
+  keep_moist: tr('Que el sustrato no llegue a secarse: riega cuando la superficie empiece a perder humedad.', 'Never let the soil dry out: water when the surface starts to lose moisture.'),
+  dry_top_2cm: tr('Riega cuando los 2 primeros cm estén secos (mete el dedo).', 'Water when the top 2 cm are dry (use your finger).'),
+  dry_top_half: tr('Riega cuando la mitad superior del sustrato esté seca.', 'Water when the top half of the soil is dry.'),
+  dry_fully: tr('Riega solo cuando el sustrato esté seco del todo; en invierno, aún menos.', 'Water only when the soil is completely dry; even less in winter.'),
+});
 
-const fmt = (n: number) => n.toLocaleString('es-ES', { maximumFractionDigits: 1 });
+const fmt = (n: number) => n.toLocaleString(tr('es-ES', 'en-GB'), { maximumFractionDigits: 1 });
 const round10 = (n: number) => Math.max(30, Math.round(n / 10) * 10);
 
 /** Meses de crecimiento ajustados al hemisferio. */
@@ -99,12 +100,12 @@ export function computeWater(input: EngineInput) {
   const growing = growingMonths(care, southern).includes(monthOf(today));
   if (!growing) {
     days *= 1.6;
-    factors.push('Época de reposo: riego más espaciado');
+    factors.push(tr('Época de reposo: riego más espaciado', 'Resting season: water less often'));
   }
   for (const [factor, label] of [
-    LIGHT_FACTOR[plant.lightLevel] ?? [1, ''],
-    LOCATION_FACTOR[plant.location] ?? [1, ''],
-    MATERIAL_FACTOR[plant.potMaterial ?? 'plastic'] ?? [1, ''],
+    LIGHT_FACTOR()[plant.lightLevel] ?? [1, ''],
+    LOCATION_FACTOR()[plant.location] ?? [1, ''],
+    MATERIAL_FACTOR()[plant.potMaterial ?? 'plastic'] ?? [1, ''],
   ] as [number, string][]) {
     days *= factor;
     if (label) factors.push(label);
@@ -115,16 +116,16 @@ export function computeWater(input: EngineInput) {
     const avgMax = next.reduce((sum, d) => sum + d.maxC, 0) / Math.max(1, next.length);
     if (next.length && avgMax > 30) {
       days *= 0.7;
-      factors.push(`Calor fuerte (${Math.round(avgMax)} °C): riego más frecuente`);
+      factors.push(tr(`Calor fuerte (${Math.round(avgMax)} °C): riego más frecuente`, `Strong heat (${Math.round(avgMax)} °C): water more often`));
     }
   }
   const sizeFactor = Math.sqrt(Math.max(plant.potDiameterCm, 5) / 15);
   days *= sizeFactor;
-  if (sizeFactor > 1.15) factors.push(`Maceta grande (${fmt(plant.potDiameterCm)} cm): guarda más humedad`);
-  if (sizeFactor < 0.85) factors.push(`Maceta pequeña (${fmt(plant.potDiameterCm)} cm): se seca antes`);
+  if (sizeFactor > 1.15) factors.push(tr(`Maceta grande (${fmt(plant.potDiameterCm)} cm): guarda más humedad`, `Large pot (${fmt(plant.potDiameterCm)} cm): holds more moisture`));
+  if (sizeFactor < 0.85) factors.push(tr(`Maceta pequeña (${fmt(plant.potDiameterCm)} cm): se seca antes`, `Small pot (${fmt(plant.potDiameterCm)} cm): dries out faster`));
   if (!plant.hasDrainage) {
     days *= 1.3;
-    factors.push('Sin agujeros de drenaje: riego más espaciado y escaso');
+    factors.push(tr('Sin agujeros de drenaje: riego más espaciado y escaso', 'No drainage holes: water less often and less'));
   }
   const everyDays = Math.min(45, Math.max(1, Math.round(days)));
 
@@ -136,8 +137,8 @@ export function computeWater(input: EngineInput) {
   const nextDay = snoozed ? maxDay(due, snoozed)! : due;
 
   const howTo = plant.hasDrainage
-    ? `${WATER_HOWTO[care.waterStyle]} Unos ${amountMl} ml, despacio y por toda la superficie; vacía el plato a los 15 minutos.`
-    : `${WATER_HOWTO[care.waterStyle]} Como no drena, echa solo ${amountMl} ml repartidos y nunca más.`;
+    ? tr(`${WATER_HOWTO()[care.waterStyle]} Unos ${amountMl} ml, despacio y por toda la superficie; vacía el plato a los 15 minutos.`, `${WATER_HOWTO()[care.waterStyle]} About ${amountMl} ml, slowly and over the whole surface; empty the saucer after 15 minutes.`)
+    : tr(`${WATER_HOWTO()[care.waterStyle]} Como no drena, echa solo ${amountMl} ml repartidos y nunca más.`, `${WATER_HOWTO()[care.waterStyle]} Since it doesn't drain, add only ${amountMl} ml spread around, and never more.`);
 
   return { everyDays, amountMl, lastDay: input.lastWaterDay, nextDay, snoozedUntil: snoozed, howTo, factors, volumeL };
 }
@@ -146,18 +147,18 @@ export function computeFertilize(input: EngineInput): CarePlan['fertilize'] {
   const { care, today, southern, category } = input;
   const product =
     category === 'orchids'
-      ? 'Abono específico de orquídeas, a la mitad de la dosis del envase.'
+      ? tr('Abono específico de orquídeas, a la mitad de la dosis del envase.', 'Orchid fertilizer, at half the dose on the label.')
       : category === 'cacti' || category === 'succulents'
-        ? 'Abono para cactus (bajo en nitrógeno), a la mitad de la dosis.'
+        ? tr('Abono para cactus (bajo en nitrógeno), a la mitad de la dosis.', 'Cactus fertilizer (low in nitrogen), at half the dose.')
         : category === 'carnivorous'
-          ? 'No la abones: las carnívoras se queman con el abono.'
+          ? tr('No la abones: las carnívoras se queman con el abono.', 'Do not fertilize it: carnivorous plants get burned by fertilizer.')
           : category === 'vegetables' || category === 'fruit'
-            ? 'Abono equilibrado; al florecer, uno rico en potasio.'
-            : 'Abono líquido equilibrado (p. ej. NPK 3-1-2), a la mitad de la dosis del envase.';
+            ? tr('Abono equilibrado; al florecer, uno rico en potasio.', 'Balanced fertilizer; when flowering, one rich in potassium.')
+            : tr('Abono líquido equilibrado (p. ej. NPK 3-1-2), a la mitad de la dosis del envase.', 'Balanced liquid fertilizer (e.g. NPK 3-1-2), at half the dose on the label.');
 
   const every = category === 'carnivorous' ? 0 : Math.round(care.fertilizeEveryDays);
   if (every <= 0) {
-    return { everyDays: null, lastDay: input.lastFertilizeDay, nextDay: null, pausedReason: 'No necesita abono habitual.', product };
+    return { everyDays: null, lastDay: input.lastFertilizeDay, nextDay: null, pausedReason: tr('No necesita abono habitual.', 'It does not need regular fertilizer.'), product };
   }
 
   const months = growingMonths(care, southern);
@@ -177,7 +178,7 @@ export function computeFertilize(input: EngineInput): CarePlan['fertilize'] {
   if (input.lastRepotDay) {
     const resume = addDays(input.lastRepotDay, 42);
     if (resume > today) {
-      pausedReason = `Trasplantada hace poco: el sustrato nuevo ya la alimenta hasta el ${resume.slice(8)}/${resume.slice(5, 7)}.`;
+      pausedReason = tr(`Trasplantada hace poco: el sustrato nuevo ya la alimenta hasta el ${resume.slice(8)}/${resume.slice(5, 7)}.`, `Recently repotted: the fresh soil feeds it until ${resume.slice(8)}/${resume.slice(5, 7)}.`);
       next = maxDay(next, resume)!;
     }
   }
@@ -185,13 +186,13 @@ export function computeFertilize(input: EngineInput): CarePlan['fertilize'] {
   if (input.arrivedDay) {
     const resume = addDays(input.arrivedDay, 30);
     if (resume > today) {
-      pausedReason = `Recién llegada: viene bien abonada del vivero. Empieza a abonar a partir del ${resume.slice(8)}/${resume.slice(5, 7)}.`;
+      pausedReason = tr(`Recién llegada: viene bien abonada del vivero. Empieza a abonar a partir del ${resume.slice(8)}/${resume.slice(5, 7)}.`, `Just arrived: it comes well fed from the nursery. Start fertilizing from ${resume.slice(8)}/${resume.slice(5, 7)}.`);
       next = maxDay(next, resume)!;
     }
   }
   if (!months.includes(monthOf(maxDay(next, today)!))) {
     const resume = nextGrowingStart(maxDay(next, today)!);
-    pausedReason ??= `En reposo: se retoma en ${monthName(monthOf(resume))}.`;
+    pausedReason ??= tr(`En reposo: se retoma en ${monthName(monthOf(resume))}.`, `Resting: resumes in ${monthName(monthOf(resume))}.`);
     next = resume;
   }
   return { everyDays: every, lastDay: input.lastFertilizeDay, nextDay: next, pausedReason, product };
@@ -204,7 +205,7 @@ export function computePot(input: EngineInput): CarePlan['pot'] {
     return {
       verdict: 'no_drainage',
       message:
-        'La maceta no tiene agujeros: el agua se acumula y pudre las raíces. Pon la planta en una maceta de plástico con agujeros dentro de esta (como cubremaceta).',
+        tr('La maceta no tiene agujeros: el agua se acumula y pudre las raíces. Pon la planta en una maceta de plástico con agujeros dentro de esta (como cubremaceta).', 'The pot has no holes: water collects and rots the roots. Put the plant in a plastic pot with holes inside this one (as a cachepot).'),
       volumeL,
       recommendedDiameterCm: null,
     };
@@ -212,7 +213,7 @@ export function computePot(input: EngineInput): CarePlan['pot'] {
   if (!plant.plantHeightCm && !plant.plantWidthCm) {
     return {
       verdict: 'need_size',
-      message: 'Para saber si la maceta es adecuada, dinos cuánto mide la planta (alto y ancho).',
+      message: tr('Para saber si la maceta es adecuada, dinos cuánto mide la planta (alto y ancho).', 'To know if the pot is right, tell us how big the plant is (height and width).'),
       volumeL,
       recommendedDiameterCm: null,
     };
@@ -226,7 +227,7 @@ export function computePot(input: EngineInput): CarePlan['pot'] {
     const rec = Math.min(Math.round(d + (care.rootGrowth === 'fast' ? 5 : 3)), idealCm + 3);
     return {
       verdict: 'bigger',
-      message: `Se le está quedando pequeña. Pásala a una de unos ${rec} cm (no más de 2–5 cm por encima de la actual), mejor en primavera.`,
+      message: tr(`Se le está quedando pequeña. Pásala a una de unos ${rec} cm (no más de 2–5 cm por encima de la actual), mejor en primavera.`, `It is outgrowing its pot. Move it to one of about ${rec} cm (no more than 2–5 cm bigger than now), ideally in spring.`),
       volumeL,
       recommendedDiameterCm: rec,
     };
@@ -234,12 +235,12 @@ export function computePot(input: EngineInput): CarePlan['pot'] {
   if (d > idealCm * 2) {
     return {
       verdict: 'smaller',
-      message: `Es demasiado grande para su tamaño: tanta tierra tarda en secarse y puede pudrir las raíces. Lo ideal serían unos ${idealCm} cm; si la mantienes, riega aún más espaciado y usa sustrato aireado.`,
+      message: tr(`Es demasiado grande para su tamaño: tanta tierra tarda en secarse y puede pudrir las raíces. Lo ideal serían unos ${idealCm} cm; si la mantienes, riega aún más espaciado y usa sustrato aireado.`, `The pot is too big for its size: that much soil takes long to dry and can rot the roots. About ${idealCm} cm would be ideal; if you keep it, water even less often and use an airy mix.`),
       volumeL,
       recommendedDiameterCm: idealCm,
     };
   }
-  return { verdict: 'ok', message: 'La maceta tiene un tamaño adecuado para la planta.', volumeL, recommendedDiameterCm: null };
+  return { verdict: 'ok', message: tr('La maceta tiene un tamaño adecuado para la planta.', 'The pot is a good size for the plant.'), volumeL, recommendedDiameterCm: null };
 }
 
 export function computeRepot(input: EngineInput, pot: CarePlan['pot']): CarePlan['repot'] {
@@ -253,11 +254,11 @@ export function computeRepot(input: EngineInput, pot: CarePlan['pot']): CarePlan
   let note: string;
   if (pot.verdict === 'bigger') {
     next = minDay(next, nextSpring) ?? nextSpring;
-    note = 'Necesita una maceta más grande: hazlo al empezar la primavera.';
+    note = tr('Necesita una maceta más grande: hazlo al empezar la primavera.', 'It needs a bigger pot: do it at the start of spring.');
   } else if (!next) {
-    note = `No sabemos cuándo se trasplantó. Revisa si salen raíces por los agujeros o el agua no empapa: si es así, toca. Lo normal es cada ${everyMonths} meses.`;
+    note = tr(`No sabemos cuándo se trasplantó. Revisa si salen raíces por los agujeros o el agua no empapa: si es así, toca. Lo normal es cada ${everyMonths} meses.`, `We don't know when it was last repotted. Check whether roots come out of the holes or water doesn't soak in: if so, it's time. Usually every ${everyMonths} months.`);
   } else {
-    note = `Cada ${everyMonths} meses, preferiblemente en primavera.`;
+    note = tr(`Cada ${everyMonths} meses, preferiblemente en primavera.`, `Every ${everyMonths} months, ideally in spring.`);
   }
   // Si cae fuera de primavera, se mueve a la siguiente primavera.
   if (next) {
@@ -272,18 +273,18 @@ export function computeRepot(input: EngineInput, pot: CarePlan['pot']): CarePlan
   if (signs.length >= 2) {
     next = today;
     note = inSpring
-      ? `Has marcado ${signs.length} señales: necesita trasplante ya. Es buena época.`
-      : `Has marcado ${signs.length} señales: necesita trasplante. Si puedes, hazlo ya; en pleno invierno y con la planta parada, puedes esperar a principios de primavera regando con cuidado.`;
+      ? tr(`Has marcado ${signs.length} señales: necesita trasplante ya. Es buena época.`, `You ticked ${signs.length} signs: it needs repotting now. It's a good time.`)
+      : tr(`Has marcado ${signs.length} señales: necesita trasplante. Si puedes, hazlo ya; en pleno invierno y con la planta parada, puedes esperar a principios de primavera regando con cuidado.`, `You ticked ${signs.length} signs: it needs repotting. Do it now if you can; in midwinter with the plant dormant, you can wait until early spring and water carefully.`);
   } else if (signs.length === 1) {
     next = minDay(next, nextSpring) ?? nextSpring;
-    note = `Has marcado 1 señal: aún puede esperar, pero vigílala. Si aparece otra, toca trasplantar. ${note}`;
+    note = tr(`Has marcado 1 señal: aún puede esperar, pero vigílala. Si aparece otra, toca trasplantar. ${note}`, `You ticked 1 sign: it can still wait, but keep an eye on it. If another appears, it's time to repot. ${note}`);
   }
   // Recién comprada: que se adapte 3 semanas antes de cambiarla de maceta (salvo urgencia).
   if (input.arrivedDay && signs.length < 2) {
     const settled = addDays(input.arrivedDay, 21);
     if (settled > today) {
       if (next && next < settled) next = settled;
-      note = `Recién llegada: deja que se adapte antes de trasplantarla (a partir del ${settled.slice(8)}/${settled.slice(5, 7)}). ${note}`;
+      note = tr(`Recién llegada: deja que se adapte antes de trasplantarla (a partir del ${settled.slice(8)}/${settled.slice(5, 7)}). ${note}`, `Just arrived: let it settle in before repotting (from ${settled.slice(8)}/${settled.slice(5, 7)}). ${note}`);
     }
   }
   return { everyMonths, lastDay: input.lastRepotDay, nextDay: next, note, signs, urgent: signs.length >= 2 };
@@ -318,10 +319,10 @@ export function computeClimate(input: EngineInput): Climate | null {
       if (night < care.tempMinC || (night <= 0 && !care.frostTolerant)) {
         alerts.push({
           day: d.day,
-          message: `Esta noche ${r(night)} °C: mete ${name} dentro (aguanta hasta ${care.tempMinC} °C).`,
+          message: tr(`Esta noche ${r(night)} °C: mete ${name} dentro (aguanta hasta ${care.tempMinC} °C).`, `Tonight ${r(night)} °C: bring ${name} inside (it copes down to ${care.tempMinC} °C).`),
         });
       } else if (d.maxC > care.tempMaxC) {
-        alerts.push({ day: d.day, message: `${r(d.maxC)} °C: pon ${name} a la sombra en las horas centrales.` });
+        alerts.push({ day: d.day, message: tr(`${r(d.maxC)} °C: pon ${name} a la sombra en las horas centrales.`, `${r(d.maxC)} °C: move ${name} into the shade in the middle of the day.`) });
       }
     }
   }
@@ -329,36 +330,36 @@ export function computeClimate(input: EngineInput): Climate | null {
   let verdict: Climate['verdict'];
   let title: string;
   let message: string;
-  const range = `entre ${care.tempMinC} y ${care.tempMaxC} °C (ideal ${care.tempIdealMinC}–${care.tempIdealMaxC} °C)`;
+  const range = tr(`entre ${care.tempMinC} y ${care.tempMaxC} °C (ideal ${care.tempIdealMinC}–${care.tempIdealMaxC} °C)`, `between ${care.tempMinC} and ${care.tempMaxC} °C (ideally ${care.tempIdealMinC}–${care.tempIdealMaxC} °C)`);
 
   if (!outside) {
     verdict = 'indoor_ok';
-    title = 'Bien dentro de casa';
+    title = tr('Bien dentro de casa', 'Fine indoors');
     message =
       nightC >= care.tempMinC + 2 && maxC <= care.tempIdealMaxC + 3 && !frost
-        ? `Fuera hoy ${r(nightC)}–${r(maxC)} °C: podría estar en el exterior si le das la luz que necesita.`
+        ? tr(`Fuera hoy ${r(nightC)}–${r(maxC)} °C: podría estar en el exterior si le das la luz que necesita.`, `Outside today ${r(nightC)}–${r(maxC)} °C: it could go outdoors if you give it the light it needs.`)
         : nightC < care.tempMinC || frost
-          ? `Fuera hoy ${r(nightC)}–${r(maxC)} °C: demasiado frío para sacarla. Dentro, mantenla ${range}, lejos de radiadores y corrientes.`
-          : `Fuera hoy ${r(nightC)}–${r(maxC)} °C. Dentro, mantenla ${range}.`;
+          ? tr(`Fuera hoy ${r(nightC)}–${r(maxC)} °C: demasiado frío para sacarla. Dentro, mantenla ${range}, lejos de radiadores y corrientes.`, `Outside today ${r(nightC)}–${r(maxC)} °C: too cold to take it out. Indoors, keep it ${range}, away from radiators and draughts.`)
+          : tr(`Fuera hoy ${r(nightC)}–${r(maxC)} °C. Dentro, mantenla ${range}.`, `Outside today ${r(nightC)}–${r(maxC)} °C. Indoors, keep it ${range}.`);
   } else if (maxC < care.tempMinC || (frost && maxC < care.tempIdealMinC)) {
     verdict = 'keep_inside';
-    title = 'Hoy, mejor dentro';
-    message = `Fuera no pasará de ${r(maxC)} °C${frost ? ' y helará' : ''}; ${name} vive bien ${range}.`;
+    title = tr('Hoy, mejor dentro', 'Better indoors today');
+    message = tr(`Fuera no pasará de ${r(maxC)} °C${frost ? ' y helará' : ''}; ${name} vive bien ${range}.`, `Outside it won't go above ${r(maxC)} °C${frost ? ' and there will be frost' : ''}; ${name} does well ${range}.`);
   } else if (nightC < care.tempMinC || frost) {
     verdict = 'day_out_night_in';
-    title = 'Fuera de día, dentro de noche';
-    message = `De día llegará a ${r(maxC)} °C, pero esta noche bajará a ${r(nightC)} °C. Si está fuera, métela al atardecer.`;
+    title = tr('Fuera de día, dentro de noche', 'Outside by day, inside at night');
+    message = tr(`De día llegará a ${r(maxC)} °C, pero esta noche bajará a ${r(nightC)} °C. Si está fuera, métela al atardecer.`, `It will reach ${r(maxC)} °C by day, but tonight it will drop to ${r(nightC)} °C. If it's outside, bring it in at dusk.`);
   } else if (maxC > care.tempMaxC || (todayW.uvMax >= 8 && care.luxMax <= 20_000)) {
     verdict = 'shade_midday';
-    title = 'Sombra en las horas centrales';
+    title = tr('Sombra en las horas centrales', 'Shade in the middle of the day');
     message =
       maxC > care.tempMaxC
-        ? `Hoy ${r(maxC)} °C: por encima de lo que aguanta (${care.tempMaxC} °C). Sombra y riego temprano.`
-        : `Índice UV ${r(todayW.uvMax)}: el sol de mediodía puede quemar sus hojas.`;
+        ? tr(`Hoy ${r(maxC)} °C: por encima de lo que aguanta (${care.tempMaxC} °C). Sombra y riego temprano.`, `Today ${r(maxC)} °C: above what it tolerates (${care.tempMaxC} °C). Shade and early watering.`)
+        : tr(`Índice UV ${r(todayW.uvMax)}: el sol de mediodía puede quemar sus hojas.`, `UV index ${r(todayW.uvMax)}: the midday sun can scorch its leaves.`);
   } else {
     verdict = 'ok_outside';
-    title = 'Hoy está bien fuera';
-    message = `Entre ${r(nightC)} y ${r(maxC)} °C: dentro de lo que tolera (${care.tempMinC}–${care.tempMaxC} °C).`;
+    title = tr('Hoy está bien fuera', 'Fine outside today');
+    message = tr(`Entre ${r(nightC)} y ${r(maxC)} °C: dentro de lo que tolera (${care.tempMinC}–${care.tempMaxC} °C).`, `Between ${r(nightC)} and ${r(maxC)} °C: within what it tolerates (${care.tempMinC}–${care.tempMaxC} °C).`);
   }
   return { verdict, title, message, ...base, alerts };
 }
@@ -373,21 +374,21 @@ export function computeCarePlan(input: EngineInput): CarePlan {
   const suggestions: string[] = [];
   if (input.recentWaterEvents[0] === 'snooze' && input.recentWaterEvents[1] === 'snooze') {
     suggestions.push(
-      `Has pospuesto el riego dos veces seguidas. Si la tierra sigue húmeda, puede que necesite menos agua: revisa la luz y el tamaño de la maceta.`,
+      tr(`Has pospuesto el riego dos veces seguidas. Si la tierra sigue húmeda, puede que necesite menos agua: revisa la luz y el tamaño de la maceta.`, `You've snoozed watering twice in a row. If the soil is still damp, it may need less water: check the light and the pot size.`),
     );
   }
   if (input.care.luxMin >= 10_000 && input.plant.lightLevel === 'low') {
-    suggestions.push('Esta planta necesita mucha más luz de la que recibe: acércala a una ventana luminosa.');
+    suggestions.push(tr('Esta planta necesita mucha más luz de la que recibe: acércala a una ventana luminosa.', 'This plant needs much more light than it gets: move it near a bright window.'));
   }
   if (input.care.luxMax <= 10_000 && input.plant.lightLevel === 'full_sun') {
-    suggestions.push('El sol directo todo el día puede quemar sus hojas: mejor luz filtrada o semisombra.');
+    suggestions.push(tr('El sol directo todo el día puede quemar sus hojas: mejor luz filtrada o semisombra.', 'All-day direct sun can scorch its leaves: filtered light or partial shade is better.'));
   }
   const rainToday = input.weather?.days.find((d) => d.day === input.today)?.rainMm ?? 0;
   if (input.plant.location === 'outdoor' && rainToday >= 5 && water.nextDay <= input.today) {
-    suggestions.push(`Hoy se esperan ${Math.round(rainToday)} mm de lluvia: si está al descubierto, puedes saltarte el riego.`);
+    suggestions.push(tr(`Hoy se esperan ${Math.round(rainToday)} mm de lluvia: si está al descubierto, puedes saltarte el riego.`, `${Math.round(rainToday)} mm of rain expected today: if it's uncovered, you can skip watering.`));
   }
   if (input.lastWaterDay && diffDays(input.lastWaterDay, input.today) > water.everyDays * 2) {
-    suggestions.push('Hace mucho que no se riega: comprueba la humedad antes y, si está muy seca, riega en dos tandas.');
+    suggestions.push(tr('Hace mucho que no se riega: comprueba la humedad antes y, si está muy seca, riega en dos tandas.', `It hasn't been watered in a long time: check the moisture first and, if it's very dry, water in two goes.`));
   }
 
   const { volumeL: _v, ...waterPlan } = water;

@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useAuth } from '@/auth/AuthProvider';
@@ -28,9 +29,9 @@ export function GoogleSection({ onError }: Props) {
   if (!googleSupported || !serverEnabled) {
     if (!__DEV__) return null;
     const hint = isExpoGo
-      ? 'El acceso con Google aparece en la app de desarrollo, no en Expo Go.'
+      ? tr('El acceso con Google aparece en la app de desarrollo, no en Expo Go.', 'Google sign-in shows up in the development app, not in Expo Go.')
       : !googleNativeAvailable
-        ? 'Esta build no incluye Google Sign-In. Vuelve a generarla con eas build.'
+        ? tr('Esta build no incluye Google Sign-In. Vuelve a generarla con eas build.', 'This build doesn\'t include Google Sign-In. Rebuild it with eas build.')
         : null;
     return hint ? (
       <AppText variant="small" color={colors.barkSoft} center>
@@ -45,7 +46,7 @@ export function GoogleSection({ onError }: Props) {
       await signInWithGoogle();
     } catch (err) {
       if (!(err instanceof GoogleCancelled)) {
-        onError(err instanceof Error ? err.message : 'No se pudo iniciar sesión con Google.');
+        onError(err instanceof Error ? err.message : tr('No se pudo iniciar sesión con Google.', 'Couldn\'t sign in with Google.'));
       }
     } finally {
       setLoading(false);
@@ -64,7 +65,7 @@ export function GoogleSection({ onError }: Props) {
       {loading ? (
         <ActivityIndicator color={colors.moss} />
       ) : (
-        <Button label="Continuar con Google" variant="outline" onPress={press} />
+        <Button label={tr('Continuar con Google', 'Continue with Google')} variant="outline" onPress={press} />
       )}
     </View>
   );

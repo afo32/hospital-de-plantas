@@ -1,3 +1,4 @@
+import { tr } from '@hdp/shared';
 import { placeSearchSchema, type Place } from '@hdp/shared';
 import * as Location from 'expo-location';
 import { api } from './api';
@@ -9,7 +10,7 @@ const deviceTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone ||
 /** Pide permiso y obtiene la ubicación aproximada del móvil y el nombre de la ciudad. */
 export async function detectLocation(): Promise<DetectedLocation> {
   const perm = await Location.requestForegroundPermissionsAsync();
-  if (!perm.granted) throw new Error('Sin permiso de ubicación. Puedes escribir tu ciudad a mano.');
+  if (!perm.granted) throw new Error(tr('Sin permiso de ubicación. Puedes escribir tu ciudad a mano.', 'No location permission. You can type your town by hand.'));
   const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low });
   const { latitude: lat, longitude: lon } = pos.coords;
   let city: string | null = null;

@@ -1,3 +1,5 @@
+import { loc } from '@hdp/shared';
+import { tr } from '@hdp/shared';
 import { PHOTO_ORGANS, type IdentifyResponse, type PhotoOrgan } from '@hdp/shared';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
@@ -13,10 +15,10 @@ import { useOpenSpecies } from '@/lib/useOpenSpecies';
 import { colors, radius, space } from '@/theme/tokens';
 
 const MAX_PHOTOS = 5;
-const TIPS = [
-  'Una foto de la planta entera, con fondo despejado.',
-  'Una hoja de cerca, bien enfocada (haz o envés).',
-  'La flor, el fruto o el tallo si los tiene.',
+const TIPS = () => [
+  tr('Una foto de la planta entera, con fondo despejado.', 'A photo of the whole plant, against a plain background.'),
+  tr('Una hoja de cerca, bien enfocada (haz o envés).', 'A close-up of a leaf, in focus (top or underside).'),
+  tr('La flor, el fruto o el tallo si los tiene.', 'The flower, fruit or stem if it has them.'),
 ];
 /** Órgano sugerido para cada foto según su orden. */
 const SUGGESTED: PhotoOrgan[] = ['auto', 'leaf', 'flower', 'fruit', 'bark'];
@@ -35,7 +37,7 @@ export default function IdentifyScreen() {
         ? await ImagePicker.requestCameraPermissionsAsync()
         : await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert('Permiso necesario', 'Activa el permiso en los ajustes del móvil para añadir fotos.');
+      Alert.alert(tr('Permiso necesario', 'Permission needed'), tr('Activa el permiso en los ajustes del móvil para añadir fotos.', 'Allow access in your phone settings to add photos.'));
       return;
     }
     const options: ImagePicker.ImagePickerOptions = {
@@ -70,7 +72,7 @@ export default function IdentifyScreen() {
     try {
       setResult(await identifyPlant(photos));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo identificar la planta.');
+      setError(err instanceof Error ? err.message : tr('No se pudo identificar la planta.', 'Couldn\'t identify the plant.'));
     } finally {
       setLoading(false);
     }
@@ -80,9 +82,8 @@ export default function IdentifyScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Card>
         <AppText variant="heading" color={colors.mossDeep}>
-          Para acertar a la primera
-        </AppText>
-        {TIPS.map((tip, i) => (
+          {tr('Para acertar a la primera', 'To get it right first time')}</AppText>
+        {TIPS().map((tip, i) => (
           <View key={tip} style={styles.tip}>
             <View style={styles.badge}>
               <AppText variant="label" color={colors.vellum}>
@@ -93,8 +94,7 @@ export default function IdentifyScreen() {
           </View>
         ))}
         <AppText variant="small" color={colors.barkSoft}>
-          Hasta {MAX_PHOTOS} fotos de la misma planta. Indica qué se ve en cada una.
-        </AppText>
+          {tr('Hasta ', 'Up to ')}{MAX_PHOTOS} {tr(' fotos de la misma planta. Indica qué se ve en cada una.', ' photos of the same plant. Say what each one shows.')}</AppText>
       </Card>
 
       {photos.map((p, i) => (
@@ -103,8 +103,7 @@ export default function IdentifyScreen() {
             <Image source={{ uri: p.uri }} style={styles.photo} contentFit="cover" />
             <View style={styles.flex}>
               <AppText variant="label" color={colors.barkSoft}>
-                FOTO {i + 1}: ¿QUÉ SE VE?
-              </AppText>
+                FOTO {i + 1}{tr(': ¿QUÉ SE VE?', ': WHAT DOES IT SHOW?')}</AppText>
               <View style={styles.organs}>
                 {PHOTO_ORGANS.map((o) => {
                   const active = o.value === p.organ;
@@ -117,14 +116,14 @@ export default function IdentifyScreen() {
                       accessibilityState={{ selected: active }}
                     >
                       <AppText variant="label" color={active ? colors.vellum : colors.bark}>
-                        {o.label}
+                        {loc(o)}
                       </AppText>
                     </Pressable>
                   );
                 })}
               </View>
             </View>
-            <Pressable onPress={() => remove(i)} accessibilityLabel={`Quitar foto ${i + 1}`} hitSlop={10}>
+            <Pressable onPress={() => remove(i)} accessibilityLabel={tr(`Quitar foto ${i + 1}`, `Remove photo ${i + 1}`)} hitSlop={10}>
               <Svg width={22} height={22} viewBox="0 0 22 22">
                 <Path d="M6 6l10 10M16 6L6 16" stroke={colors.berry} strokeWidth={2.2} strokeLinecap="round" />
               </Svg>
@@ -136,16 +135,16 @@ export default function IdentifyScreen() {
       {photos.length < MAX_PHOTOS ? (
         <View style={styles.addRow}>
           <View style={styles.flex}>
-            <Button label="Hacer foto" variant="outline" onPress={() => addFrom('camera')} />
+            <Button label={tr('Hacer foto', 'Take photo')} variant="outline" onPress={() => addFrom('camera')} />
           </View>
           <View style={styles.flex}>
-            <Button label="Galería" variant="outline" onPress={() => addFrom('library')} />
+            <Button label={tr('Galería', 'Gallery')} variant="outline" onPress={() => addFrom('library')} />
           </View>
         </View>
       ) : null}
 
       <Button
-        label={photos.length ? `Identificar (${photos.length} ${photos.length === 1 ? 'foto' : 'fotos'})` : 'Añade al menos una foto'}
+        label={photos.length ? tr(`Identificar (${photos.length} ${photos.length === 1 ? 'foto' : 'fotos'})`, `Identify (${photos.length} ${photos.length === 1 ? 'photo' : 'photos'})`) : tr('Añade al menos una foto', 'Add at least one photo')}
         onPress={identify}
         loading={loading}
         disabled={photos.length === 0}
@@ -160,12 +159,11 @@ export default function IdentifyScreen() {
       {result ? (
         <View style={styles.results}>
           <AppText variant="title" color={colors.mossDeep}>
-            {result.candidates.length ? '¿Es alguna de estas?' : 'No la reconocemos'}
+            {result.candidates.length ? tr('¿Es alguna de estas?', 'Is it one of these?') : tr('No la reconocemos', 'We don\'t recognise it')}
           </AppText>
           {result.candidates.length === 0 ? (
             <AppText color={colors.barkSoft}>
-              Prueba con fotos más nítidas: una hoja sola sobre fondo liso suele funcionar muy bien.
-            </AppText>
+              {tr('Prueba con fotos más nítidas: una hoja sola sobre fondo liso suele funcionar muy bien.', 'Try sharper photos: a single leaf on a plain background usually works very well.')}</AppText>
           ) : null}
           {result.candidates.map((c) => (
             <SpeciesCard
@@ -177,8 +175,7 @@ export default function IdentifyScreen() {
             />
           ))}
           <AppText variant="small" color={colors.barkSoft} center>
-            Identificación: Pl@ntNet · Te quedan {result.remainingToday} identificaciones hoy
-          </AppText>
+            {tr('Identificación: Pl@ntNet · Te quedan ', 'Identification: Pl@ntNet · You have ')}{result.remainingToday} {tr(' identificaciones hoy', ' identifications left today')}</AppText>
         </View>
       ) : null}
     </ScrollView>

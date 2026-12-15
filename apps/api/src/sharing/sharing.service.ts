@@ -1,3 +1,5 @@
+import { plantDisplayName } from '../species/names.js';
+import { tr } from '@hdp/shared';
 import {
   BadRequestException,
   ConflictException,
@@ -38,19 +40,21 @@ export const inviteLink = (code: string) =>
 
 /** Verbos en tercera persona ("Ana regó") y en segunda ("Tú regaste"). */
 const VERBS = {
-  water: ['regó', 'regaste'],
-  fertilize: ['abonó', 'abonaste'],
-  repot: ['trasplantó', 'trasplantaste'],
-  snooze: ['pospuso el riego de', 'pospusiste el riego de'],
-  plant_added: ['añadió', 'añadiste'],
-  note: ['escribió una nota sobre', 'escribiste una nota sobre'],
-  diagnosis: ['revisó la salud de', 'revisaste la salud de'],
-  joined: ['se unió al jardín', 'te uniste al jardín'],
+  water: ['regó', 'regaste', 'watered', 'watered'],
+  fertilize: ['abonó', 'abonaste', 'fertilized', 'fertilized'],
+  repot: ['trasplantó', 'trasplantaste', 'repotted', 'repotted'],
+  snooze: ['pospuso el riego de', 'pospusiste el riego de', 'snoozed watering for', 'snoozed watering for'],
+  plant_added: ['añadió', 'añadiste', 'added', 'added'],
+  note: ['escribió una nota sobre', 'escribiste una nota sobre', 'wrote a note about', 'wrote a note about'],
+  diagnosis: ['revisó la salud de', 'revisaste la salud de', 'checked the health of', 'checked the health of'],
+  joined: ['se unió al jardín', 'te uniste al jardín', 'joined the garden', 'joined the garden'],
 } as const;
-const verb = (kind: keyof typeof VERBS, me: boolean) => VERBS[kind][me ? 1 : 0];
+const verb = (kind: keyof typeof VERBS, me: boolean) => VERBS[kind][(me ? 1 : 0) + (tr('es', 'en') === 'en' ? 2 : 0)];
+const days = (n: number) => (n === 1 ? tr('día', 'day') : tr('días', 'days'));
+const photos = (n: number) => (n === 1 ? tr('foto', 'photo') : tr('fotos', 'photos'));
 
 const plantName = (p: { nickname: string | null; species: { commonNames: string[]; scientificName: string } }) =>
-  p.nickname ?? p.species.commonNames[0] ?? p.species.scientificName;
+  plantDisplayName(p);
 
 @Injectable()
 export class SharingService {
@@ -64,13 +68,13 @@ export class SharingService {
 
   private async roleIn(userId: string, gardenId: string): Promise<GardenRoleValue> {
     const m = await this.prisma.gardenMember.findUnique({ where: { gardenId_userId: { gardenId, userId } } });
-    if (!m) throw new NotFoundException('Jardín no encontrado');
+    if (!m) throw new NotFoundException(tr('Jardín no encontrado', 'Garden not found'));
     return m.role as GardenRoleValue;
   }
 
   private async assertOwner(userId: string, gardenId: string): Promise<void> {
     if ((await this.roleIn(userId, gardenId)) !== 'owner') {
-      throw new ForbiddenException('Solo el dueño del jardín puede hacer esto.');
+      throw new ForbiddenException(tr('Solo el dueño del jardín puede hacer esto.', 'Only the garden owner can do this.'));
     }
   }
 
@@ -101,7 +105,7 @@ export class SharingService {
 
   async create(userId: string, name: string): Promise<GardenSummary> {
     const count = await this.prisma.gardenMember.count({ where: { userId } });
-    if (count >= 10) throw new ConflictException('Puedes tener como máximo 10 jardines.');
+    if (count >= 10) throw new ConflictException(tr('Puedes tener como máximo 10 jardines.', 'You can have up to 10 gardens.'));
     const garden = await this.prisma.garden.create({
       data: { name, members: { create: { userId, role: 'owner' } } },
     });
@@ -154,7 +158,7 @@ export class SharingService {
   async remove(userId: string, gardenId: string): Promise<void> {
     await this.assertOwner(userId, gardenId);
     const mine = await this.prisma.gardenMember.count({ where: { userId } });
-    if (mine <= 1) throw new ConflictException('Es tu único jardín. Crea otro antes de borrar este.');
+    if (mine <= 1) throw new ConflictException(tr('Es tu único jardín. Crea otro antes de borrar este.', 'It\'s your only garden. Create another one before deleting this one.'));
     const plants = await this.prisma.userPlant.findMany({
       where: { gardenId },
       select: { photoKey: true, notes: { select: { photoKeys: true } }, diagnoses: { select: { photoKeys: true } } },
@@ -177,9 +181,9 @@ export class SharingService {
 
   async setRole(userId: string, gardenId: string, memberId: string, role: 'editor' | 'viewer'): Promise<GardenDetail> {
     await this.assertOwner(userId, gardenId);
-    if (memberId === userId) throw new BadRequestException('No puedes cambiar tu propio permiso.');
+    if (memberId === userId) throw new BadRequestException(tr('No puedes cambiar tu propio permiso.', 'You can\'t change your own permission.'));
     const updated = await this.prisma.gardenMember.updateMany({ where: { gardenId, userId: memberId }, data: { role } });
-    if (!updated.count) throw new NotFoundException('Esa persona no está en el jardín');
+    if (!updated.count) throw new NotFoundException(tr('Esa persona no está en el jardín', 'That person is not in the garden'));
     return this.detail(userId, gardenId);
   }
 
@@ -188,13 +192,13 @@ export class SharingService {
     const role = await this.roleIn(userId, gardenId);
     if (memberId === userId) {
       if (role === 'owner') {
-        throw new ConflictException('Eres el dueño: no puedes salir. Si ya no lo quieres, bórralo.');
+        throw new ConflictException(tr('Eres el dueño: no puedes salir. Si ya no lo quieres, bórralo.', 'You\'re the owner, so you can\'t leave. If you no longer want it, delete it.'));
       }
     } else if (role !== 'owner') {
-      throw new ForbiddenException('Solo el dueño del jardín puede quitar a otras personas.');
+      throw new ForbiddenException(tr('Solo el dueño del jardín puede quitar a otras personas.', 'Only the garden owner can remove other people.'));
     }
     const removed = await this.prisma.gardenMember.deleteMany({ where: { gardenId, userId: memberId } });
-    if (!removed.count) throw new NotFoundException('Esa persona no está en el jardín');
+    if (!removed.count) throw new NotFoundException(tr('Esa persona no está en el jardín', 'That person is not in the garden'));
     await this.prisma.user.updateMany({ where: { id: memberId, activeGardenId: gardenId }, data: { activeGardenId: null } });
   }
 
@@ -214,12 +218,12 @@ export class SharingService {
     await this.assertOwner(userId, gardenId);
     const members = await this.prisma.gardenMember.count({ where: { gardenId } });
     if (members >= MAX_GARDEN_MEMBERS) {
-      throw new ConflictException(`Un jardín puede tener como máximo ${MAX_GARDEN_MEMBERS} personas.`);
+      throw new ConflictException(tr(`Un jardín puede tener como máximo ${MAX_GARDEN_MEMBERS} personas.`, `A garden can have up to ${MAX_GARDEN_MEMBERS} people.`));
     }
     const pending = await this.prisma.gardenInvite.count({
       where: { gardenId, acceptedAt: null, expiresAt: { gt: new Date() } },
     });
-    if (pending >= 20) throw new ConflictException('Tienes demasiadas invitaciones pendientes. Borra alguna.');
+    if (pending >= 20) throw new ConflictException(tr('Tienes demasiadas invitaciones pendientes. Borra alguna.', 'You have too many pending invitations. Delete some.'));
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
         const invite = await this.prisma.gardenInvite.create({
@@ -236,12 +240,12 @@ export class SharingService {
         if ((err as { code?: string }).code !== 'P2002') throw err; // código repetido: otro intento
       }
     }
-    throw new ConflictException('No se pudo crear la invitación. Inténtalo de nuevo.');
+    throw new ConflictException(tr('No se pudo crear la invitación. Inténtalo de nuevo.', 'The invitation couldn\'t be created. Try again.'));
   }
 
   async deleteInvite(userId: string, inviteId: string): Promise<void> {
     const invite = await this.prisma.gardenInvite.findUnique({ where: { id: inviteId } });
-    if (!invite) throw new NotFoundException('Invitación no encontrada');
+    if (!invite) throw new NotFoundException(tr('Invitación no encontrada', 'Invitation not found'));
     await this.assertOwner(userId, invite.gardenId);
     await this.prisma.gardenInvite.delete({ where: { id: inviteId } });
   }
@@ -254,9 +258,9 @@ export class SharingService {
         garden: { include: { _count: { select: { members: true, plants: { where: { archivedAt: null } } } } } },
       },
     });
-    if (!invite) throw new NotFoundException('Ese código no existe. Revisa que esté bien escrito.');
-    if (invite.acceptedAt) throw new GoneException('Esta invitación ya se ha usado. Pide una nueva.');
-    if (invite.expiresAt < new Date()) throw new GoneException('Esta invitación ha caducado. Pide una nueva.');
+    if (!invite) throw new NotFoundException(tr('Ese código no existe. Revisa que esté bien escrito.', 'That code doesn\'t exist. Check it is typed correctly.'));
+    if (invite.acceptedAt) throw new GoneException(tr('Esta invitación ya se ha usado. Pide una nueva.', 'This invitation has already been used. Ask for a new one.'));
+    if (invite.expiresAt < new Date()) throw new GoneException(tr('Esta invitación ha caducado. Pide una nueva.', 'This invitation has expired. Ask for a new one.'));
     return invite;
   }
 
@@ -286,16 +290,16 @@ export class SharingService {
     const already = await this.prisma.gardenMember.findUnique({
       where: { gardenId_userId: { gardenId: invite.gardenId, userId } },
     });
-    if (already) throw new ConflictException('Ya estás en este jardín.');
+    if (already) throw new ConflictException(tr('Ya estás en este jardín.', 'You are already in this garden.'));
     if (invite.garden._count.members >= MAX_GARDEN_MEMBERS) {
-      throw new ConflictException(`Este jardín ya tiene ${MAX_GARDEN_MEMBERS} personas.`);
+      throw new ConflictException(tr(`Este jardín ya tiene ${MAX_GARDEN_MEMBERS} personas.`, `This garden already has ${MAX_GARDEN_MEMBERS} people.`));
     }
     // Marcar como usada solo si nadie la usó a la vez.
     const claimed = await this.prisma.gardenInvite.updateMany({
       where: { id: invite.id, acceptedAt: null },
       data: { acceptedAt: new Date(), acceptedBy: userId },
     });
-    if (!claimed.count) throw new GoneException('Esta invitación ya se ha usado. Pide una nueva.');
+    if (!claimed.count) throw new GoneException(tr('Esta invitación ya se ha usado. Pide una nueva.', 'This invitation has already been used. Ask for a new one.'));
     await this.prisma.$transaction([
       this.prisma.gardenMember.create({ data: { gardenId: invite.gardenId, userId, role: invite.role } }),
       this.prisma.user.update({ where: { id: userId }, data: { activeGardenId: invite.gardenId } }),
@@ -321,7 +325,7 @@ export class SharingService {
   async activity(userId: string, gardenId: string, limit = 60): Promise<ActivityItem[]> {
     await this.roleIn(userId, gardenId);
     const since = new Date(Date.now() - ACTIVITY_DAYS * 86_400_000);
-    const plantSelect = { id: true, nickname: true, species: { select: { commonNames: true, scientificName: true } } };
+    const plantSelect = { id: true, nickname: true, species: { select: { commonNames: true, commonNamesEn: true, scientificName: true } } };
     const [events, added, notes, diagnoses, joins] = await Promise.all([
       this.prisma.careEvent.findMany({
         where: { plant: { gardenId }, doneAt: { gte: since }, type: { in: ['water', 'fertilize', 'repot', 'snooze'] } },
@@ -359,7 +363,7 @@ export class SharingService {
     });
 
     const actor = (u: { id: string; name: string | null } | null | undefined) => ({
-      actorName: u ? (u.id === userId ? 'Tú' : (u.name ?? 'Alguien')) : 'Alguien',
+      actorName: u ? (u.id === userId ? tr('Tú', 'You') : (u.name ?? tr('Alguien', 'Someone'))) : tr('Alguien', 'Someone'),
       isMe: u?.id === userId,
     });
     const items: ActivityItem[] = [];
@@ -370,7 +374,7 @@ export class SharingService {
       const kind = e.type as 'water' | 'fertilize' | 'repot' | 'snooze';
       const text =
         kind === 'snooze'
-          ? `${verb(kind, a.isMe)} ${name}${e.snoozeDays ? ` ${e.snoozeDays} ${e.snoozeDays === 1 ? 'día' : 'días'}` : ''}`
+          ? `${verb(kind, a.isMe)} ${name}${e.snoozeDays ? ` ${e.snoozeDays} ${days(e.snoozeDays)}` : ''}`
           : `${verb(kind, a.isMe)} ${name}`;
       items.push({
         id: `e-${e.id}`,
@@ -390,7 +394,7 @@ export class SharingService {
         ...a,
         plantId: p.id,
         plantName: plantName(p),
-        text: `${verb('plant_added', a.isMe)} ${plantName(p)} al jardín`,
+        text: `${verb('plant_added', a.isMe)} ${plantName(p)} ${tr('al jardín', 'to the garden')}`,
         at: p.createdAt.toISOString(),
       });
     }
@@ -402,7 +406,7 @@ export class SharingService {
         ...a,
         plantId: n.plant.id,
         plantName: plantName(n.plant),
-        text: `${verb('note', a.isMe)} ${plantName(n.plant)}${n.photoKeys.length ? ` (${n.photoKeys.length} ${n.photoKeys.length === 1 ? 'foto' : 'fotos'})` : ''}`,
+        text: `${verb('note', a.isMe)} ${plantName(n.plant)}${n.photoKeys.length ? ` (${n.photoKeys.length} ${photos(n.photoKeys.length)})` : ''}`,
         at: n.createdAt.toISOString(),
       });
     }

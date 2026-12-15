@@ -1,3 +1,4 @@
+import { m } from '@hdp/shared';
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { createNoteSchema, type CreateNoteInput, type Note, type NoteList, updateNoteSchema, type UpdateNoteInput } from '@hdp/shared';
@@ -5,7 +6,7 @@ import { z } from 'zod';
 import { CurrentUserId } from '../auth/current-user.decorator.js';
 import { NotesService } from './notes.service.js';
 
-const uuid = z.uuid('Id no válido');
+const uuid = z.uuid(m('Id no válido', 'Invalid id'));
 
 @ApiTags('notas')
 @ApiBearerAuth()
