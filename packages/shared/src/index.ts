@@ -11,3 +11,4 @@ export * from './light.js';
 export * from './propagation.js';
 export * from './arrival.js';
 export * from './billing.js';
+export * from './feedback.js';

@@ -45,6 +45,7 @@ function privacyPageEs(email: string | undefined, updated: string): string {
 <li><b>Ubicación aproximada:</b> solo si la activas, redondeada a unos 1 km, para saber el tiempo de tu zona. No guardamos tu ubicación exacta ni la seguimos en segundo plano.</li>
 <li><b>Avisos:</b> un identificador de tu móvil para enviarte notificaciones, si las permites.</li>
 <li><b>Compras:</b> si te haces Premium o compras revisiones, qué has comprado y hasta cuándo dura. El pago lo hace Google Play: nunca vemos tu tarjeta.</li>
+<li><b>Sugerencias:</b> si nos envías una desde Perfil, el mensaje, la versión de la app y el sistema de tu móvil, y tu email solo si nos das permiso para escribirte.</li>
 </ul>
 
 <h2>Para qué los usamos</h2>
@@ -110,6 +111,7 @@ function deleteAccountPageEs(email: string | undefined): string {
 <li>Tu cuenta: email, nombre, contraseña, ubicación, ajustes y sesiones abiertas.</li>
 <li>Los jardines en los que eres la única persona, con todas sus plantas, cuidados, notas, diagnósticos y fotos.</li>
 <li>Tus notas y sus fotos en jardines compartidos.</li>
+<li>Las sugerencias que nos hayas enviado.</li>
 </ul>
 <h2>Qué se conserva</h2>
 <ul>
@@ -141,6 +143,7 @@ function privacyPageEn(email: string | undefined, updated: string): string {
 <li><b>Approximate location:</b> only if you turn it on, rounded to about 1 km, to know the weather where you live. We do not store your exact location or track you in the background.</li>
 <li><b>Notifications:</b> an identifier for your phone so we can send you notifications, if you allow them.</li>
 <li><b>Purchases:</b> if you go Premium or buy health checks, what you bought and until when it lasts. Payment is handled by Google Play: we never see your card.</li>
+<li><b>Suggestions:</b> if you send us one from Profile, the message, the app version and your phone’s system, and your email only if you allow us to write to you.</li>
 </ul>
 
 <h2>What we use it for</h2>
@@ -205,6 +208,7 @@ function deleteAccountPageEn(email: string | undefined): string {
 <li>Your account: email, name, password, location, settings and open sessions.</li>
 <li>Gardens where you are the only person, with all their plants, care history, notes, health checks and photos.</li>
 <li>Your notes and their photos in shared gardens.</li>
+<li>Any suggestions you have sent us.</li>
 </ul>
 <h2>What is kept</h2>
 <ul>

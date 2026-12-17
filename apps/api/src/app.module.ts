@@ -11,6 +11,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { BillingModule } from './billing/billing.module.js';
 import { PropagationModule } from './propagation/propagation.module.js';
 import { ReportsModule } from './reports/reports.module.js';
+import { FeedbackModule } from './feedback/feedback.module.js';
 import { PushModule } from './push/push.module.js';
 import { SharingModule } from './sharing/sharing.module.js';
 import { SpeciesModule } from './species/species.module.js';
@@ -38,6 +39,7 @@ import { WeatherModule } from './weather/weather.module.js';
     PropagationModule,
     BillingModule,
     ReportsModule,
+    FeedbackModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

@@ -168,6 +168,8 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Screen name="crianza/[id]" options={{ title: tr('Crianza', 'Propagation'), headerBackTitle: tr('Volver', 'Back') }} />
         <Stack.Screen name="unirse/index" options={{ title: tr('Unirme a un jardín', 'Join a garden') }} />
         <Stack.Screen name="unirse/[code]" options={{ title: tr('Invitación', 'Invitation') }} />
+        <Stack.Screen name="feedback/index" options={{ title: tr('Enviar sugerencia', 'Send suggestion') }} />
+        <Stack.Screen name="feedback/inbox" options={{ title: tr('Sugerencias recibidas', 'Suggestions received'), headerBackTitle: tr('Volver', 'Back') }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn} redirectTo="/">
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />

@@ -289,6 +289,23 @@ export default function ProfileScreen() {
         />
       </Card>
 
+      {/* Sugerencias */}
+      <Card>
+        <AppText variant="heading" color={colors.mossDeep}>
+          {tr('Ideas y sugerencias', 'Ideas and suggestions')}
+        </AppText>
+        <AppText variant="small" color={colors.barkSoft}>
+          {tr(
+            '¿Te gustaría que la app hiciera algo más, cambiarías algo o algo falla? Cuéntanoslo.',
+            'Would you like the app to do something more, would you change something, or is something broken? Tell us.',
+          )}
+        </AppText>
+        <Button label={tr('Enviar sugerencia', 'Send suggestion')} variant="outline" onPress={() => router.push('/feedback')} />
+        {user.isAdmin ? (
+          <Button label={tr('Sugerencias recibidas', 'Suggestions received')} variant="ghost" onPress={() => router.push('/feedback/inbox')} />
+        ) : null}
+      </Card>
+
       {/* Servidor (solo administradores) */}
       {user.isAdmin ? (
         <Card>
@@ -302,8 +319,8 @@ export default function ProfileScreen() {
             <View style={styles.row}>
               <View style={[styles.dot, { backgroundColor: health.database === 'up' ? colors.moss : colors.ember }]} />
               <AppText>
-                API {health.status === 'ok' ? 'conectado' : tr('con problemas', 'having problems')} {tr(' · base de datos', ' · database')}{' '}
-                {health.database === 'up' ? 'activa' : tr('caída', 'down')}
+                API {health.status === 'ok' ? tr('conectado', 'connected') : tr('con problemas', 'having problems')} {tr(' · base de datos', ' · database')}{' '}
+                {health.database === 'up' ? tr('activa', 'up') : tr('caída', 'down')}
               </AppText>
             </View>
           ) : null}
