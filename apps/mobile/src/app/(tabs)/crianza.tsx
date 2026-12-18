@@ -79,7 +79,16 @@ export default function CrianzaScreen() {
               title={tr('Aún no crías ninguna planta', 'You\'re not propagating any plants yet')}
               message={tr('Siembra semillas, enraíza esquejes, divide una mata o haz un acodo. Te guiamos etapa por etapa, con avisos, hasta que sea una planta para tu jardín.', 'Sow seeds, root cuttings, divide a clump or try layering. We guide you stage by stage, with reminders, until it\'s a plant for your garden.')}
             />
-            {!readOnly ? <Button label={tr('Empezar una crianza', 'Start a propagation')} onPress={() => router.push('/crianza/nueva')} /> : null}
+            {!readOnly ? (
+              <>
+                <Button label={tr('Empezar una crianza', 'Start a propagation')} onPress={() => router.push('/crianza/nueva')} />
+                <Button
+                  label={tr('Ya tengo esquejes o semilleros en marcha', 'I already have cuttings or seedlings going')}
+                  variant="ghost"
+                  onPress={() => router.push({ pathname: '/crianza/nueva', params: { running: '1' } })}
+                />
+              </>
+            ) : null}
           </>
         ) : (
           <>

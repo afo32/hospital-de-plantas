@@ -81,7 +81,7 @@ export default function DiagnoseScreen() {
         <Card key={tip.title} style={styles.slot}>
           <AppText variant="bodyStrong" color={colors.mossDeep}>
             {slot + 1}. {tip.title}
-            {slot > 0 ? <AppText variant="small" color={colors.barkSoft}> (opcional)</AppText> : null}
+            {slot > 0 ? <AppText variant="small" color={colors.barkSoft}>{tr(' (opcional)', ' (optional)')}</AppText> : null}
           </AppText>
           <AppText variant="small" color={colors.barkSoft}>
             {tip.hint}

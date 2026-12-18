@@ -47,6 +47,8 @@ const envSchema = z.object({
   DIAGNOSE_DAILY_LIMIT: z.coerce.number().int().positive().default(3),
   /** Guías de crianza nuevas (especie + método) que cada persona puede pedir al día */
   GUIDE_DAILY_LIMIT: z.coerce.number().int().positive().default(10),
+  /** Veces al día que cada persona puede pedir a la IA en qué etapa está una crianza ya empezada (con fotos) */
+  STAGE_DETECT_DAILY_LIMIT: z.coerce.number().int().positive().default(5),
   /* ---------- Pagos (RevenueCat + Google Play) ---------- */
   /** false = todo como antes (solo el límite diario). true = 3 revisiones gratis al mes + Premium + paquetes. */
   BILLING_ENABLED: boolFromString,

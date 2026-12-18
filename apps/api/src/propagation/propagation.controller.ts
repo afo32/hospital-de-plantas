@@ -1,10 +1,13 @@
 import { m } from '@hdp/shared';
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import {
   advancePropagationSchema,
   createPropagationSchema,
   type CreatePropagationInput,
+  detectStageInputSchema,
+  type DetectStageInput,
   finishPropagationSchema,
   type GuideStatus,
   type PropagationDetail,
@@ -14,6 +17,7 @@ import {
   type PropagationMethod,
   type PropagationSummary,
   propagationTaskSchema,
+  type StageDetection,
   updatePropagationSchema,
   type UpdatePropagationInput,
 } from '@hdp/shared';
@@ -38,6 +42,19 @@ export class PropagationController {
     @Query({ schema: z.object({ retry: z.string().optional() }) }) q: { retry?: string },
   ): Promise<GuideStatus> {
     return this.service.guide(userId, id, method, q.retry === '1');
+  }
+
+  /** Ya en marcha: con 1-3 fotos, la IA dice en qué etapa de la guía está. { photos: [base64], notes? } */
+  @Post('species/:id/propagation/:method/detect-stage')
+  @HttpCode(200)
+  @Throttle({ default: { ttl: 60_000, limit: 5 } })
+  detectStage(
+    @CurrentUserId() userId: string,
+    @Param('id', { schema: uuid }) id: string,
+    @Param('method', { schema: propagationMethodSchema }) method: PropagationMethod,
+    @Body({ schema: detectStageInputSchema }) body: DetectStageInput,
+  ): Promise<StageDetection> {
+    return this.service.detectStage(userId, id, method, detectStageInputSchema.parse(body));
   }
 
   @Get('gardens/:gardenId/propagations')

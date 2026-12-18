@@ -1,5 +1,7 @@
 import {
   type CreatePropagationInput,
+  stageDetectionSchema,
+  type StageDetection,
   type CreateReportInput,
   guideStatusSchema,
   type GuideStatus,
@@ -32,8 +34,34 @@ export function getPropagation(id: string): Promise<Cached<PropagationDetail>> {
 const detail = async (path: string, method: 'POST' | 'PATCH' | 'DELETE', body?: unknown, timeoutMs?: number) =>
   propagationDetailSchema.parse(await api(path, { method, body, timeoutMs }));
 
-export const createPropagation = (gardenId: string, input: CreatePropagationInput) =>
-  detail(`/gardens/${gardenId}/propagations`, 'POST', input);
+/** Empieza una crianza. Si ya estaba en marcha, sus fotos (URIs locales) se guardan en el diario. */
+export async function createPropagation(
+  gardenId: string,
+  input: Omit<CreatePropagationInput, 'photos'>,
+  photoUris: string[] = [],
+): Promise<PropagationDetail> {
+  const photos: string[] = [];
+  for (const uri of photoUris) photos.push(await toBase64(uri));
+  return detail(`/gardens/${gardenId}/propagations`, 'POST', { ...input, photos }, photos.length ? 90_000 : undefined);
+}
+
+/** Ya en marcha: la IA mira 1-3 fotos y dice en qué etapa de la guía está. */
+export async function detectStage(
+  speciesId: string,
+  method: PropagationMethod,
+  photoUris: string[],
+  notes: string,
+): Promise<StageDetection> {
+  const photos: string[] = [];
+  for (const uri of photoUris) photos.push(await toBase64(uri));
+  return stageDetectionSchema.parse(
+    await api(`/species/${speciesId}/propagation/${method}/detect-stage`, {
+      method: 'POST',
+      body: { photos, notes: notes.trim() || undefined },
+      timeoutMs: 120_000,
+    }),
+  );
+}
 
 export const updatePropagation = (id: string, input: UpdatePropagationInput) =>
   detail(`/propagations/${id}`, 'PATCH', input);

@@ -80,8 +80,53 @@ export const createPropagationSchema = z.object({
   count: z.number().int().min(1, m('Al menos 1', 'At least 1')).max(1000, m('Máximo 1000', '1000 maximum')),
   /** Día en que empezó (por defecto, hoy) */
   startDay: daySchema.optional(),
+  /** Si ya estaba en marcha: etapa en la que está ahora (0 = la primera) */
+  stageIndex: z.number().int().min(0).max(20).optional(),
+  /** Día en que entró en esa etapa (por defecto, startDay) */
+  stageStartDay: daySchema.optional(),
+  /** Cuántas siguen adelante, si ya se sabe */
+  successCount: z.number().int().min(0).max(1000).optional(),
+  /** Fotos de cómo está ahora: se guardan en su diario */
+  photos: z.array(photoBase64Schema).max(3).default([]),
+  /** Lo que vio la IA en las fotos, para el diario */
+  note: z.string().trim().max(1000).optional(),
 });
-export type CreatePropagationInput = z.infer<typeof createPropagationSchema>;
+export type CreatePropagationInput = z.input<typeof createPropagationSchema>;
+
+/* ----- Ya en marcha: averiguar con fotos en qué etapa está ----- */
+
+export const detectStageInputSchema = z.object({
+  photos: z.array(photoBase64Schema).min(1, m('Añade al menos una foto', 'Add at least one photo')).max(3, m('Máximo 3 fotos', '3 photos at most')),
+  /** Lo que cuenta la persona (opcional): "los puse en agua hace 3 semanas" */
+  notes: z.string().trim().max(500).optional(),
+});
+export type DetectStageInput = z.input<typeof detectStageInputSchema>;
+
+/** Lo que devuelve la IA (también es el esquema de salida estructurada). */
+export const stageDetectionSchema = z.object({
+  visible: z.boolean().describe('false si en las fotos no se ve la planta, semillero, esqueje o acodo'),
+  stageIndex: z.number().int().describe('Índice (empezando en 0) de la etapa de la guía en la que está AHORA'),
+  confidence: z.enum(['high', 'medium', 'low']),
+  seen: z.string().describe('1-2 frases: lo que se ve en las fotos (raíces de 2 cm, 2 hojas verdaderas…)'),
+  reason: z.string().describe('1 frase: por qué es esa etapa y no la anterior ni la siguiente'),
+  daysInStage: z.number().int().nullable().describe('Días aproximados que lleva ya en esa etapa, o null si no se puede saber'),
+  aliveCount: z.number().int().nullable().describe('Cuántas plantitas/esquejes se ven vivos si se pueden contar, o null'),
+  nextSteps: z.array(z.string()).describe('1-3 cosas concretas que hacer ahora mismo'),
+  warning: z.string().nullable().describe('Un problema visible (hongos, podredumbre, ahilamiento…) o null'),
+});
+export type StageDetection = z.infer<typeof stageDetectionSchema>;
+
+export const STAGE_CONFIDENCE_LABELS = {
+  get high() {
+    return tr('bastante segura', 'fairly sure');
+  },
+  get medium() {
+    return tr('probable', 'likely');
+  },
+  get low() {
+    return tr('poco segura: revísalo', 'not sure: check it');
+  },
+} as const;
 
 export const updatePropagationSchema = z.object({
   name: z.string().trim().max(50).nullable().optional(),

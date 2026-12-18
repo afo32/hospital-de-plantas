@@ -18,6 +18,7 @@ import { ChipGroup } from '@/components/ChipGroup';
 import { Chip } from '@/components/Chip';
 import { OptionList } from '@/components/OptionList';
 import { PlantFinder } from '@/components/PlantFinder';
+import { EMPTY_RUNNING, type RunningState, StageFinder } from '@/components/StageFinder';
 import { TextField } from '@/components/TextField';
 import { WaitingCard } from '@/components/WaitingCard';
 import { addDays, monthsText } from '@/lib/dates';
@@ -39,6 +40,11 @@ const STARTS = [
   { value: '7', get label() { return tr('Hace una semana', 'A week ago'); } },
 ] as const;
 
+const PHASE = [
+  { value: 'new', get label() { return tr('🌱 Empiezo ahora', '🌱 Starting now'); } },
+  { value: 'running', get label() { return tr('🌿 Ya la tengo en marcha', '🌿 Already under way'); } },
+] as const;
+
 const WRITING = () => [
   tr('El viverista está afilando el lápiz…', 'The grower is sharpening the pencil…'),
   tr('Buscando la temperatura justa para germinar…', 'Finding the right germination temperature…'),
@@ -50,7 +56,7 @@ type Pick = { id: string; name: string };
 
 /** Empezar una crianza: elegir planta, método y detalles. */
 export default function NewPropagationScreen() {
-  const params = useLocalSearchParams<{ speciesId?: string; name?: string }>();
+  const params = useLocalSearchParams<{ speciesId?: string; name?: string; running?: string }>();
   const { user } = useAuth();
   const [species, setSpecies] = useState<Pick | null>(params.speciesId ? { id: params.speciesId, name: params.name ?? tr('Tu planta', 'Your plant') } : null);
   const [method, setMethod] = useState<PropagationMethod | null>(null);
@@ -59,6 +65,8 @@ export default function NewPropagationScreen() {
   const [name, setName] = useState('');
   const [count, setCount] = useState('');
   const [start, setStart] = useState<(typeof STARTS)[number]['value']>('0');
+  const [phase, setPhase] = useState<(typeof PHASE)[number]['value']>(params.running === '1' ? 'running' : 'new');
+  const [running, setRunning] = useState<RunningState>(EMPTY_RUNNING);
   const [saving, setSaving] = useState(false);
   const poll = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -99,19 +107,43 @@ export default function NewPropagationScreen() {
   const outOfSeason = !!g && g.bestMonths.length > 0 && !g.bestMonths.includes(northMonth);
   const bestMonths = g ? (southern ? g.bestMonths.map((m) => ((m + 5) % 12) + 1).sort((a, b) => a - b) : g.bestMonths) : [];
 
+  // Ya en marcha: calculamos cuándo empezó sumando lo que suelen durar las etapas anteriores.
+  const isRunning = phase === 'running';
+  const priorDays =
+    g && running.stageIndex != null
+      ? g.stages.slice(0, running.stageIndex).reduce((sum, s) => sum + Math.round((s.minDays + s.maxDays) / 2), 0)
+      : 0;
+  const runningStartAgo = priorDays + running.stageDays;
+
   const create = async () => {
     const gardenId = user?.defaultGardenId;
     if (!gardenId || !species || !method) return;
+    if (isRunning && running.stageIndex == null) {
+      Alert.alert(tr('Falta la etapa', 'Stage missing'), tr('Elige en qué etapa está, o averígualo con fotos.', 'Choose which stage it is at, or find out with photos.'));
+      return;
+    }
     const n = Number(count);
+    const today = localToday();
     setSaving(true);
     try {
-      const d = await createPropagation(gardenId, {
-        speciesId: species.id,
-        method,
-        name: name.trim() || undefined,
-        count: Number.isInteger(n) && n > 0 ? n : 1,
-        startDay: addDays(localToday(), -Number(start)),
-      });
+      const d = await createPropagation(
+        gardenId,
+        {
+          speciesId: species.id,
+          method,
+          name: name.trim() || undefined,
+          count: Number.isInteger(n) && n > 0 ? n : 1,
+          ...(isRunning
+            ? {
+                startDay: addDays(today, -runningStartAgo),
+                stageIndex: running.stageIndex ?? 0,
+                stageStartDay: addDays(today, -running.stageDays),
+                note: running.note,
+              }
+            : { startDay: addDays(today, -Number(start)) }),
+        },
+        isRunning ? running.photos : [],
+      );
       router.replace({ pathname: '/crianza/[id]', params: { id: d.propagation.id } });
     } catch (err) {
       Alert.alert(tr('No se pudo empezar', 'Couldn\'t start'), err instanceof Error ? err.message : tr('Inténtalo de nuevo.', 'Try again.'));
@@ -188,7 +220,7 @@ export default function NewPropagationScreen() {
                   {tr('Ahora no es su mejor época: puedes empezar igual, pero tardará más o saldrán menos.', 'It\'s not the best season right now: you can still start, but it will take longer or fewer will take.')}</AppText>
               ) : null}
               <AppText variant="label" color={colors.gold}>
-                ETAPAS
+                {tr('ETAPAS', 'STAGES')}
               </AppText>
               {g.stages.map((s, i) => (
                 <AppText key={s.title} variant="small">
@@ -220,8 +252,22 @@ export default function NewPropagationScreen() {
         <>
           <AppText variant="title" color={colors.mossDeep}>
             {tr('Últimos detalles', 'Final details')}</AppText>
+          <AppText variant="label" color={colors.gold}>
+            {tr('¿EN QUÉ PUNTO ESTÁ?', 'WHERE ARE YOU WITH IT?')}
+          </AppText>
+          <ChipGroup options={PHASE} value={phase} onChange={setPhase} />
+          {isRunning && g ? (
+            <StageFinder
+              speciesId={species.id}
+              method={method}
+              guide={g}
+              value={running}
+              onChange={setRunning}
+              onCount={(n) => setCount(String(n))}
+            />
+          ) : null}
           <TextField
-            label={COUNT_LABEL[method]}
+            label={isRunning ? tr('¿Cuántas tienes ahora?', 'How many do you have now?') : COUNT_LABEL[method]}
             keyboardType="number-pad"
             value={count}
             onChangeText={setCount}
@@ -234,10 +280,27 @@ export default function NewPropagationScreen() {
             maxLength={50}
             placeholder={`${species.name} (${loc(PROPAGATION_METHODS.find((m) => m.value === method)!).toLowerCase()})`}
           />
-          <AppText variant="label" color={colors.gold}>
-            {tr('¿CUÁNDO EMPEZASTE?', 'WHEN DID YOU START?')}</AppText>
-          <ChipGroup options={STARTS} value={start} onChange={setStart} />
-          <Button label={tr('Empezar la crianza', 'Start propagation')} onPress={create} loading={saving} />
+          {isRunning ? (
+            running.stageIndex != null && runningStartAgo > 0 ? (
+              <AppText variant="small" color={colors.barkSoft}>
+                {tr(
+                  `Calculamos que empezaste hace unos ${runningStartAgo} días. Seguirás desde la etapa ${running.stageIndex + 1}, con sus tareas y avisos.`,
+                  `We estimate you started about ${runningStartAgo} days ago. You'll carry on from stage ${running.stageIndex + 1}, with its tasks and reminders.`,
+                )}
+              </AppText>
+            ) : null
+          ) : (
+            <>
+              <AppText variant="label" color={colors.gold}>
+                {tr('¿CUÁNDO EMPEZASTE?', 'WHEN DID YOU START?')}</AppText>
+              <ChipGroup options={STARTS} value={start} onChange={setStart} />
+            </>
+          )}
+          <Button
+            label={isRunning ? tr('Añadir a Crianza', 'Add to Propagation') : tr('Empezar la crianza', 'Start propagation')}
+            onPress={create}
+            loading={saving}
+          />
           <Button label={tr('Volver', 'Back')} variant="ghost" onPress={() => setStep('method')} />
         </>
       ) : null}

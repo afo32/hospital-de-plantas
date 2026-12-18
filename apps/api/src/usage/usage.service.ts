@@ -2,7 +2,7 @@ import { tr } from '@hdp/shared';
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 
-export type UsageKind = 'identify' | 'diagnose' | 'guide';
+export type UsageKind = 'identify' | 'diagnose' | 'guide' | 'stage';
 
 /** Contador diario por usuario para no disparar el gasto en APIs externas. */
 @Injectable()

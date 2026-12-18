@@ -1,9 +1,20 @@
 import { currentLang, type Lang, loc } from '@hdp/shared';
 import { speciesName, commonNameOf } from '../species/names.js';
 import { tr } from '@hdp/shared';
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import {
   type CreatePropagationInput,
+  createPropagationSchema,
+  type DetectStageInput,
+  type StageDetection,
   type GuideStatus,
   PROPAGATION_METHODS,
   type PropagationDetail,
@@ -22,6 +33,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import { UsageService } from '../usage/usage.service.js';
 import { GuideGenerator } from './guide.generator.js';
+import { StageDetector } from './stage.detector.js';
 import { currentTasks, daysBetween, parseDone, parsePlan, taskKey } from './schedule.js';
 
 const GUIDE_VERSION = 1;
@@ -39,6 +51,7 @@ export class PropagationService {
     private readonly storage: StorageService,
     private readonly usage: UsageService,
     private readonly generator: GuideGenerator,
+    private readonly detector: StageDetector,
   ) {}
 
   /* ---------- Guías ---------- */
@@ -175,7 +188,8 @@ export class PropagationService {
       .sort((a, b) => Number(b.status === 'active') - Number(a.status === 'active') || b.dueTasks - a.dueTasks);
   }
 
-  async create(userId: string, gardenId: string, input: CreatePropagationInput): Promise<PropagationDetail> {
+  async create(userId: string, gardenId: string, raw: CreatePropagationInput): Promise<PropagationDetail> {
+    const input = createPropagationSchema.parse(raw);
     await this.garden.assertGarden(userId, gardenId, true);
     const active = await this.prisma.propagation.count({ where: { gardenId, status: 'active' } });
     if (active >= 50) throw new ConflictException(tr('Tienes 50 crianzas en marcha: termina alguna antes de empezar otra.', 'You have 50 propagations under way: finish one before starting another.'));
@@ -191,6 +205,10 @@ export class PropagationService {
       );
     const { today } = await this.garden.todayFor(userId);
     const startDay = input.startDay && input.startDay <= today ? input.startDay : today;
+    // Ya en marcha: empieza directamente en la etapa en la que está.
+    const stageIndex = Math.min(input.stageIndex ?? 0, guide.data.stages.length - 1);
+    let stageStartDay = input.stageStartDay && input.stageStartDay <= today ? input.stageStartDay : startDay;
+    if (stageStartDay < startDay) stageStartDay = startDay;
     const created = await this.prisma.propagation.create({
       data: {
         gardenId,
@@ -198,13 +216,76 @@ export class PropagationService {
         method: input.method,
         name: input.name || null,
         count: input.count,
+        successCount: input.successCount !== undefined ? Math.min(input.successCount, input.count) : null,
         startDay,
-        stageStartDay: startDay,
+        stageIndex,
+        stageStartDay,
         plan: guide.data,
         createdById: userId,
       },
     });
+    if (stageIndex > 0 || input.photos.length || input.note) {
+      const keys = await this.storage.putImages('prop', created.id, input.photos);
+      const stage = guide.data.stages[stageIndex]!;
+      const intro =
+        stageIndex > 0
+          ? tr(
+              `Añadida ya en marcha, en la etapa ${stageIndex + 1} «${stage.title}».`,
+              `Added already under way, at stage ${stageIndex + 1} “${stage.title}”.`,
+            )
+          : tr('Así está al empezar.', 'How it looks at the start.');
+      await this.prisma.propagationLog.create({
+        data: {
+          propagationId: created.id,
+          authorId: userId,
+          kind: stageIndex > 0 ? 'stage' : 'note',
+          stageIndex,
+          text: input.note ? `${intro}\n${input.note}` : intro,
+          photoKeys: keys,
+        },
+      });
+    }
     return this.detail(userId, created.id);
+  }
+
+  /** Crianza ya empezada fuera de la app: la IA mira las fotos y dice en qué etapa de la guía está. */
+  async detectStage(userId: string, speciesId: string, method: PropagationMethod, input: DetectStageInput): Promise<StageDetection> {
+    if (!this.detector.enabled) {
+      throw new ServiceUnavailableException(
+        tr('La detección con IA no está configurada en el servidor (falta ANTHROPIC_API_KEY).', 'AI detection is not set up on the server (ANTHROPIC_API_KEY is missing).'),
+      );
+    }
+    const species = await this.prisma.species.findUnique({ where: { id: speciesId } });
+    if (!species) throw new NotFoundException(tr('Especie no encontrada', 'Species not found'));
+    const lang = currentLang();
+    const cached = await this.prisma.propagationGuide.findUnique({
+      where: { speciesId_method_language: { speciesId, method, language: lang } },
+    });
+    const guide = cached ? propagationGuideSchema.safeParse(cached.guide) : null;
+    if (!guide?.success) {
+      throw new ConflictException(tr('La guía de esta especie aún no está lista.', 'The guide for this species is not ready yet.'));
+    }
+    await this.usage.assertAvailable(userId, 'stage', env.STAGE_DETECT_DAILY_LIMIT);
+    let result: StageDetection;
+    try {
+      result = await this.detector.detect({
+        scientificName: species.scientificName,
+        commonName: commonNameOf(species),
+        method,
+        guide: guide.data,
+        photos: input.photos,
+        notes: input.notes,
+        lang,
+      });
+    } catch (err) {
+      this.logger.error(`Detección de etapa falló: ${(err as Error).message}`);
+      throw new ServiceUnavailableException(
+        tr('No se pudieron analizar las fotos. Inténtalo de nuevo o elige la etapa a mano.', "Couldn't analyse the photos. Try again or choose the stage yourself."),
+      );
+    }
+    // Solo cuenta si se pudo ver algo: una foto equivocada no gasta el intento.
+    if (result.visible) await this.usage.record(userId, 'stage', env.STAGE_DETECT_DAILY_LIMIT);
+    return result;
   }
 
   async detail(userId: string, id: string): Promise<PropagationDetail> {
@@ -276,8 +357,11 @@ export class PropagationService {
           kind: 'stage',
           stageIndex: next,
           text: input.back
-            ? `Vuelta a la etapa «${plan.stages[next]!.title}»`
-            : `Empieza «${plan.stages[next]!.title}»${input.successCount !== undefined ? ` · ${input.successCount} de ${p.count} han salido adelante` : ''}`,
+            ? tr(`Vuelta a la etapa «${plan.stages[next]!.title}»`, `Back to the “${plan.stages[next]!.title}” stage`)
+            : tr(`Empieza «${plan.stages[next]!.title}»`, `Starts “${plan.stages[next]!.title}”`) +
+              (input.successCount !== undefined
+                ? tr(` · ${input.successCount} de ${p.count} han salido adelante`, ` · ${input.successCount} of ${p.count} are thriving`)
+                : ''),
         },
       }),
     ]);
